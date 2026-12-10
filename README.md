@@ -118,6 +118,8 @@ Every score carries the evidence lines that produced it, so the number is audita
   `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and drops
   `X-Powered-By`.
 - **No raw HTML.** Nothing in the tree uses `dangerouslySetInnerHTML`.
+- **Patched dependencies.** Next.js 15.5.9 and React 19.2.1, past CVE-2025-66478
+  (React2Shell); `npm audit` is clean.
 - **The key stays server side.** Only `lib/ai/gemini.ts` reads `GEMINI_API_KEY`, and no client
   file references it. The browser talks to the app's own routes.
 - **Private answers stay private.** The finder's answers never appear on a case, the claimant is
@@ -136,7 +138,7 @@ Every score carries the evidence lines that produced it, so the number is audita
 
 ## Efficiency
 
-- **Shared first load ~105 kB** of JS: the board, the report form and the verify flow are the
+- **Shared first load ~102 kB** of JS: the board, the report form and the verify flow are the
   only client components; the demo pages are statically generated.
 - **No model on the critical path.** Matching is local arithmetic; the vision call is optional
   and its result is stored with the report, so it is never paid for twice.
