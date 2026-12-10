@@ -11,6 +11,8 @@ const LINKS = [
 
 export default function Nav() {
   const path = usePathname() || "/";
+  // the verification screen owns the bottom of the screen for its composer
+  if (path.startsWith("/verify")) return null;
   return (
     <nav className="nav">
       <div className="nav-inner">

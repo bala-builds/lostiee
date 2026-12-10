@@ -138,9 +138,9 @@ export default function ReportPage() {
         <p className="label">Photo</p>
         <PhotoInput value={photo} onChange={setPhoto} />
         {role === "found" && (
-          <div className="pill-row">
-            <span className="tiny" style={{ alignSelf: "center", marginRight: 4 }}>
-              No photo handy?
+          <div className="pill-row" style={{ marginTop: 12 }}>
+            <span className="tiny" style={{ flexBasis: "100%", marginBottom: 2 }}>
+              No photo handy? Use a sample case
             </span>
             {SAMPLE_CASES.map((s) => (
               <button key={s.key} className="chip" onClick={() => useSample(s.key)} type="button">
