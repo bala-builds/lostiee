@@ -8,6 +8,7 @@ import Steps from "@/components/Steps";
 import AgentTrace from "@/components/AgentTrace";
 import type { Item, Match } from "@/lib/models";
 import { getItem, getMatch } from "@/lib/repositories/board-repository";
+import { photoSrc } from "@/lib/services/photos/src";
 
 export default function MatchPage() {
   const { id } = useParams<{ id: string }>();
@@ -81,7 +82,7 @@ export default function MatchPage() {
           <div className="pair">
             <figure>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={lost.photo} alt={`Photo attached to the lost report: ${lost.title}`} />
+              <img src={photoSrc(lost)} alt={`Photo attached to the lost report: ${lost.title}`} />
               <figcaption>
                 <span className="pair-tag">Lost</span>
                 {lost.placeLabel}
@@ -89,7 +90,7 @@ export default function MatchPage() {
             </figure>
             <figure>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={found.photo} alt={`Photo attached to the found report: ${found.title}`} />
+              <img src={photoSrc(found)} alt={`Photo attached to the found report: ${found.title}`} />
               <figcaption>
                 <span className="pair-tag found">Found</span>
                 {found.placeLabel}

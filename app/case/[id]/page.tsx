@@ -8,6 +8,7 @@ import type { Attempt, Item, Match } from "@/lib/models";
 import { getItem, listAttempts, listMatches } from "@/lib/repositories/board-repository";
 import { ownsItem, visiblePrivateFacts } from "@/lib/services/session/session";
 import { shortDate, timeAgo } from "@/lib/format";
+import { photoSrc } from "@/lib/services/photos/src";
 
 export default function CasePage() {
   const { id } = useParams<{ id: string }>();
@@ -45,7 +46,7 @@ export default function CasePage() {
       <div className="split even mt16">
         <figure className="case-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={item.photo} alt={`Photo attached to this report: ${item.title}`} />
+          <img src={photoSrc(item)} alt={`Photo attached to this report: ${item.title}`} />
         </figure>
 
         <div>

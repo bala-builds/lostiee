@@ -7,6 +7,7 @@ import { useSession } from "@/hooks/useSession";
 import PhotoInput from "@/components/PhotoInput";
 import { CATEGORIES, type Category, type ItemAttrs, type Role } from "@/lib/models";
 import { PLACES, placeById } from "@/lib/places";
+import { uploadPhoto } from "@/lib/repositories/photo-client";
 import { computeSignature } from "@/lib/services/matching/image";
 import { scorePair } from "@/lib/services/matching/score";
 import { listItems, putItem, putMatch, putNotice } from "@/lib/repositories/board-repository";
@@ -135,6 +136,7 @@ export default function ReportPage() {
     setBusy(true);
     try {
       const signature = await computeSignature(photo as string);
+      const stored = await uploadPhoto(photo as string);
       const place = placeById(placeId);
       const all = await listItems();
       const item = buildItem({
@@ -147,6 +149,7 @@ export default function ReportPage() {
         place,
         occurredAt: new Date(when).toISOString(),
         photo: photo as string,
+        photoKey: stored.key ?? undefined,
         signature,
         name,
         contact,

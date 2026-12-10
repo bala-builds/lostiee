@@ -150,6 +150,7 @@ function toItem(row: ItemRow, facts: { question: string; answer: string }[]): It
     lng: Number(row.lng),
     occurredAt: new Date(row.occurred_at).toISOString(),
     photo: row.photo,
+    photoKey: row.photo_key ?? undefined,
     signature: row.signature,
     contactName: row.contact_name,
     contactHandle: row.contact_handle,
@@ -192,11 +193,11 @@ export const postgresStore: BoardStore = {
     await ensureSchema();
     const sql = db();
     await sql`insert into items (id, ref, role, title, description, category, place_id, place_label,
-        lat, lng, occurred_at, photo, signature, contact_name, contact_handle, owner_handle, attrs,
-        status, created_at, seeded)
+        lat, lng, occurred_at, photo, photo_key, signature, contact_name, contact_handle, owner_handle,
+        attrs, status, created_at, seeded)
       values (${item.id}, ${item.ref}, ${item.role}, ${item.title}, ${item.description},
         ${item.category}, ${item.placeId}, ${item.placeLabel}, ${item.lat}, ${item.lng},
-        ${item.occurredAt}, ${item.photo}, ${JSON.stringify(item.signature)}::jsonb,
+        ${item.occurredAt}, ${item.photo}, ${item.photoKey ?? null}, ${JSON.stringify(item.signature)}::jsonb,
         ${item.contactName}, ${item.contactHandle}, ${item.ownerHandle ?? null},
         ${item.attrs ? JSON.stringify(item.attrs) : null}::jsonb, ${item.status},
         ${item.createdAt}, ${item.seeded ?? false})
@@ -204,7 +205,7 @@ export const postgresStore: BoardStore = {
         title = excluded.title, description = excluded.description, category = excluded.category,
         place_id = excluded.place_id, place_label = excluded.place_label, lat = excluded.lat,
         lng = excluded.lng, occurred_at = excluded.occurred_at, photo = excluded.photo,
-        signature = excluded.signature, contact_name = excluded.contact_name,
+        photo_key = excluded.photo_key, signature = excluded.signature, contact_name = excluded.contact_name,
         contact_handle = excluded.contact_handle, owner_handle = excluded.owner_handle,
         attrs = excluded.attrs, status = excluded.status`;
     await sql`delete from private_facts where item_id = ${item.id}`;

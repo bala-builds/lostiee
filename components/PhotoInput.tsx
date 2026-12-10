@@ -2,6 +2,51 @@
 
 import { useRef, useState } from "react";
 
+/** The largest original we will even open; phones hand over a few megabytes. */
+const MAX_SOURCE_BYTES = 12_000_000;
+/** The longest side we keep, which is plenty for a case photo. */
+const MAX_SIDE = 1280;
+/** The encoded size we aim to stay under, so one photo never fills the bucket. */
+const TARGET_CHARS = 820_000;
+
+/** Re-encode one image until it fits, starting at the best quality we would keep. */
+function encode(img: HTMLImageElement, side: number, quality: number): string {
+  const scale = Math.min(1, side / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#fffcf7";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  }
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
+/** Downscale and re-encode a picked photo, so nothing large ever leaves the browser. */
+async function shrink(file: File): Promise<string> {
+  const raw = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  const img = document.createElement("img");
+  img.src = raw;
+  await new Promise((res) => (img.onload = res));
+  for (const [side, quality] of [
+    [MAX_SIDE, 0.82],
+    [1080, 0.75],
+    [900, 0.68],
+    [720, 0.6],
+  ]) {
+    const out = encode(img, side, quality);
+    if (out.length <= TARGET_CHARS) return out;
+  }
+  return encode(img, 640, 0.55);
+}
+
 export default function PhotoInput({
   value,
   onChange,
@@ -11,27 +56,20 @@ export default function PhotoInput({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
 
   async function pick(file: File) {
+    setNote("");
+    if (file.size > MAX_SOURCE_BYTES) {
+      setNote("That photo is too large. Try one under 12 MB.");
+      return;
+    }
     setBusy(true);
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(file);
-    });
-    // keep stored photos small enough for IndexedDB and fast hashing
-    const img = document.createElement("img");
-    img.src = dataUrl;
-    await new Promise((res) => (img.onload = res));
-    const max = 1000;
-    const scale = Math.min(1, max / Math.max(img.width, img.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-    canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-    onChange(canvas.toDataURL("image/jpeg", 0.82));
-    setBusy(false);
+    try {
+      onChange(await shrink(file));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -44,7 +82,7 @@ export default function PhotoInput({
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0];
-          if (f) pick(f);
+          if (f) void pick(f);
         }}
       />
       {value ? (
@@ -71,6 +109,7 @@ export default function PhotoInput({
           <span className="tiny">One clear photo is enough</span>
         </button>
       )}
+      {note && <p className="tiny" style={{ marginTop: 8 }}>{note}</p>}
     </div>
   );
 }

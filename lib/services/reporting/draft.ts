@@ -16,6 +16,8 @@ export interface DraftInput {
   place: Place;
   occurredAt: string;
   photo: string;
+  /** The bucket key for the photo, when it was stored there. */
+  photoKey?: string;
   signature: ImageSignature;
   name: string;
   contact: string;
@@ -72,6 +74,7 @@ export function buildItem(input: DraftInput): Item {
     lng: input.place.lng,
     occurredAt: input.occurredAt,
     photo: input.photo,
+    photoKey: input.photoKey,
     signature: input.signature,
     contactName: input.name.trim() || "Anonymous",
     contactHandle: input.contact.trim(),

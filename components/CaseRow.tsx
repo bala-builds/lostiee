@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Item } from "@/lib/models";
 import { timeAgo } from "@/lib/format";
+import { photoSrc } from "@/lib/services/photos/src";
 
 /**
  * One report as a card on the board: which way it went, what it is, where and
@@ -21,7 +22,7 @@ export default function CaseRow({
   return (
     <Link href={to} className="case">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="thumb" src={item.photo} alt="" />
+      <img className="thumb" src={photoSrc(item)} alt="" />
       <div className="case-body">
         <div className="case-eyebrow">
           <span className={item.role === "found" ? "role found" : "role"}>{item.role}</span>

@@ -102,7 +102,7 @@ test("no raw HTML injection anywhere", () => {
 
 test("every API route validates its body through the guard", () => {
   const routes = walk("app/api").filter((f) => f.endsWith("route.ts"));
-  assert.equal(routes.length, 4);
+  assert.equal(routes.length, 5);
   for (const route of routes) {
     const src = readFileSync(route, "utf8");
     assert.ok(

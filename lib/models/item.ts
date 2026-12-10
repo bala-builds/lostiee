@@ -49,6 +49,8 @@ export interface Item {
   lng: number;
   occurredAt: string;
   photo: string;
+  /** Where the photo lives in the bucket, when it was stored there. */
+  photoKey?: string;
   signature: ImageSignature;
   contactName: string;
   contactHandle: string;
