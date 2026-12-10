@@ -399,3 +399,15 @@ button { font: inherit; color: inherit; }
 .mt24 { margin-top: 24px; }
 .mt16 { margin-top: 16px; }
 .hide { display: none; }
+
+/* desktop: keep the phone-width column, but sit it on the page as a sheet */
+@media (min-width: 760px) {
+  body { background: #ebe6da; }
+  .shell {
+    background: var(--paper);
+    border-left: 1px solid var(--line-2);
+    border-right: 1px solid var(--line-2);
+    box-shadow: 0 0 60px -30px rgba(20, 18, 15, 0.5);
+  }
+  .nav { background: linear-gradient(to top, var(--paper) 62%, rgba(245, 242, 236, 0)); }
+}

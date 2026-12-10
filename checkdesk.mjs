@@ -1,0 +1,24 @@
+import puppeteer from 'puppeteer-core';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const page = await browser.newPage();
+await page.setViewport({ width: 1280, height: 860, deviceScaleFactor: 1 });
+const errs = [];
+page.on('pageerror', e => errs.push(e.message));
+await page.goto('http://localhost:3000/', { waitUntil: 'networkidle0' });
+await sleep(1500);
+await page.screenshot({ path: '/downloads/shots/30-desktop.png' });
+const manifest = await page.evaluate(async () => {
+  const link = document.querySelector('link[rel="manifest"]')?.getAttribute('href');
+  const res = link ? await fetch(link) : null;
+  const json = res ? await res.json() : null;
+  const reg = await navigator.serviceWorker.getRegistrations();
+  return { link, status: res?.status, name: json?.name, icons: json?.icons?.length, sw: reg.length };
+});
+console.log('PWA', JSON.stringify(manifest));
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.goto('http://localhost:3000/report/lost', { waitUntil: 'networkidle0' });
+await sleep(1000);
+await page.screenshot({ path: '/downloads/shots/31-lost-form.png' });
+console.log('ERRS', JSON.stringify(errs));
+await browser.close();
