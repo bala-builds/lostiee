@@ -1,24 +1,12 @@
-import { NextResponse } from "next/server";
-import { runAgents, type AgentInput } from "@/lib/ai/agents";
-import { readJson } from "@/lib/api/guard";
+import { withJson } from "@/lib/api/handler";
+import { agentRequest, runAgents } from "@/lib/agents/orchestrator";
 
+/** The agent call needs the Node runtime. */
 export const runtime = "nodejs";
+/** Each request is answered fresh, never cached. */
 export const dynamic = "force-dynamic";
 
+/** POST /api/agents: the three agents over one case. Parse, call the service, return. */
 export async function POST(req: Request) {
-  try {
-    const parsed = await readJson(req);
-    if (!parsed.ok) return NextResponse.json({ ok: false, reason: parsed.reason }, { status: parsed.status });
-    const body = parsed.data as unknown as AgentInput;
-    if (!body?.lost || !body?.found) {
-      return NextResponse.json({ ok: false, reason: "missing-reports" }, { status: 400 });
-    }
-    const result = await runAgents(body);
-    return NextResponse.json(result);
-  } catch (e) {
-    return NextResponse.json(
-      { ok: false, reason: e instanceof Error ? e.message : "bad-request" },
-      { status: 500 }
-    );
-  }
+  return withJson(req, async (body) => runAgents(agentRequest(body)));
 }

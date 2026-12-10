@@ -8,6 +8,7 @@ export type LostVariant = {
   seeds: LostSeed[];
 };
 
+/** The twenty five lost and found settings, each with its own places and seeds. */
 export const LOST_VARIANTS: LostVariant[] = [
   {
     slug: "library",

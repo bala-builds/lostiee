@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { DisasterVariant } from "@/lib/variants/disaster";
-import { priorityScore } from "@/lib/priority";
+import { priorityScore } from "@/lib/services/recovery/priority";
 
 type Req = {
   id: string;
@@ -28,7 +28,7 @@ export default function DisasterApp({ variant }: { variant: DisasterVariant }) {
       hours: s[4],
       note: s[5],
       status: "open",
-    })),
+    }))
   );
   const [need, setNeed] = useState("");
   const [place, setPlace] = useState(variant.places[0]);
@@ -40,13 +40,17 @@ export default function DisasterApp({ variant }: { variant: DisasterVariant }) {
     () =>
       [...reqs]
         .map((r) => ({ r, ...priorityScore({ severity: r.severity, people: r.people, hours: r.hours }) }))
-        .sort((a, b) => (a.r.status === "done" ? 1 : 0) - (b.r.status === "done" ? 1 : 0) || b.score - a.score),
-    [reqs],
+        .sort(
+          (a, b) => (a.r.status === "done" ? 1 : 0) - (b.r.status === "done" ? 1 : 0) || b.score - a.score
+        ),
+    [reqs]
   );
 
   function assign(id: string, team: string) {
     setReqs((rs) => rs.map((r) => (r.id === id ? { ...r, team, status: "assigned" } : r)));
-    setLog((l) => [`${team} assigned to ${reqs.find((r) => r.id === id)?.need ?? "request"}`, ...l].slice(0, 6));
+    setLog((l) =>
+      [`${team} assigned to ${reqs.find((r) => r.id === id)?.need ?? "request"}`, ...l].slice(0, 6)
+    );
   }
 
   function close(id: string) {
@@ -85,7 +89,12 @@ export default function DisasterApp({ variant }: { variant: DisasterVariant }) {
 
       <nav className="vtabs">
         {(["queue", "intake", "teams"] as const).map((t) => (
-          <button key={t} className={tab === t ? "on" : ""} aria-pressed={tab === t} onClick={() => setTab(t)}>
+          <button
+            key={t}
+            className={tab === t ? "on" : ""}
+            aria-pressed={tab === t}
+            onClick={() => setTab(t)}
+          >
             {t === "queue" ? `Queue (${open})` : t === "intake" ? "Intake" : "Resources"}
           </button>
         ))}
@@ -145,7 +154,11 @@ export default function DisasterApp({ variant }: { variant: DisasterVariant }) {
           <form onSubmit={submit}>
             <label>
               What is needed
-              <input value={need} onChange={(e) => setNeed(e.target.value)} placeholder={variant.resources[0]} />
+              <input
+                value={need}
+                onChange={(e) => setNeed(e.target.value)}
+                placeholder={variant.resources[0]}
+              />
             </label>
             <label>
               Where
@@ -163,9 +176,14 @@ export default function DisasterApp({ variant }: { variant: DisasterVariant }) {
               Severity, 1 to 5
               <input value={severity} onChange={(e) => setSeverity(e.target.value)} inputMode="numeric" />
             </label>
-            <button className="vbtn" type="submit">Add to queue</button>
+            <button className="vbtn" type="submit">
+              Add to queue
+            </button>
           </form>
-          <p className="vmeta">Priority is computed from severity, people affected and time waiting, and every number shows its reason.</p>
+          <p className="vmeta">
+            Priority is computed from severity, people affected and time waiting, and every number shows its
+            reason.
+          </p>
         </section>
       )}
 
@@ -178,7 +196,9 @@ export default function DisasterApp({ variant }: { variant: DisasterVariant }) {
               <article key={res} className="vrow">
                 <div>
                   <h3>{res}</h3>
-                  <p className="vmeta">{busy === 0 ? "free" : `committed to ${busy} request${busy > 1 ? "s" : ""}`}</p>
+                  <p className="vmeta">
+                    {busy === 0 ? "free" : `committed to ${busy} request${busy > 1 ? "s" : ""}`}
+                  </p>
                 </div>
                 <span className={`vtag ${busy === 0 ? "ok" : ""}`}>{busy === 0 ? "free" : "busy"}</span>
               </article>

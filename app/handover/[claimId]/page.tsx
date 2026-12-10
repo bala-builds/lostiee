@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import TopBar from "@/components/TopBar";
 import Steps from "@/components/Steps";
-import type { Claim, Item } from "@/lib/types";
-import { getClaim, getItem, putClaim } from "@/lib/store/db";
+import type { Claim, Item } from "@/lib/models";
+import { getClaim, getItem, putClaim } from "@/lib/repositories/board-repository";
 
 const SLOTS = ["Today, 4:00 - 5:00 pm", "Today, 6:00 - 7:00 pm", "Tomorrow, 10:00 - 11:00 am"];
 
@@ -56,8 +56,8 @@ export default function HandoverPage() {
       <Steps current={3} />
       <h1 className="h1 page-title">Claim issued</h1>
       <p className="lede">
-        {claim.correctCount} of 3 answers matched. Show this code at the desk; the finder scans it to
-        close the case.
+        {claim.correctCount} of 3 answers matched. Show this code at the desk; the finder scans it to close
+        the case.
       </p>
 
       <div className="ticket">
@@ -84,12 +84,7 @@ export default function HandoverPage() {
         <p className="label">Pickup slot</p>
         <div className="stack">
           {SLOTS.map((s) => (
-            <button
-              key={s}
-              className="slot"
-              data-on={claim.slot === s}
-              onClick={() => pickSlot(s)}
-            >
+            <button key={s} className="slot" data-on={claim.slot === s} onClick={() => pickSlot(s)}>
               <span>{s}</span>
               <span className="slot-mark" aria-hidden="true" />
             </button>

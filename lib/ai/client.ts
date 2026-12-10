@@ -1,11 +1,18 @@
 "use client";
 
-import type { Category, Item, ItemAttrs } from "@/lib/types";
+import type { Category, Item, ItemAttrs } from "@/lib/models";
 
 export interface VisionResult {
   ok: boolean;
   reason?: string;
-  data?: { category: string; colour: string; brand: string; marks: string[]; title: string; description: string };
+  data?: {
+    category: string;
+    colour: string;
+    brand: string;
+    marks: string[];
+    title: string;
+    description: string;
+  };
   model?: string;
 }
 
@@ -26,6 +33,7 @@ async function toDataUrl(photo: string): Promise<string | null> {
   }
 }
 
+/** Ask the server to read one photo, from the browser. */
 export async function readPhoto(photo: string, hint?: string): Promise<VisionResult> {
   const dataUrl = await toDataUrl(photo);
   if (!dataUrl) return { ok: false, reason: "photo-unreadable" };
@@ -41,6 +49,7 @@ export async function readPhoto(photo: string, hint?: string): Promise<VisionRes
   }
 }
 
+/** Turn a successful reading into item attributes, or null. */
 export function attrsFrom(v: VisionResult): ItemAttrs | null {
   if (!v.ok || !v.data) return null;
   return {
@@ -59,6 +68,7 @@ export interface QuestionsResult {
   model?: string;
 }
 
+/** Ask the server for three owner-only questions. */
 export async function generateQuestions(input: {
   title: string;
   description: string;

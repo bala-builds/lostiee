@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import TopBar from "@/components/TopBar";
-import type { Attempt } from "@/lib/types";
-import { listAttempts, listItems } from "@/lib/store/db";
+import type { Attempt } from "@/lib/models";
+import { listAttempts, listItems } from "@/lib/repositories/board-repository";
 import { shortDate, timeAgo } from "@/lib/format";
 
 export default function LogPage() {
@@ -29,8 +29,8 @@ export default function LogPage() {
       <TopBar chip="Claim log" />
       <h1 className="h1 page-title">Every claim, on the record.</h1>
       <p className="lede">
-        A refused claim is not an error. It is the proof that the item was never handed to the wrong
-        person. Both sides can read this page.
+        A refused claim is not an error. It is the proof that the item was never handed to the wrong person.
+        Both sides can read this page.
       </p>
 
       <div className="stat-strip">
@@ -56,8 +56,8 @@ export default function LogPage() {
             Nothing refused yet
           </p>
           <p className="small" style={{ marginBottom: 0 }}>
-            When someone fails the owner questions, the attempt lands here with the questions they
-            got wrong, and the finder can see that someone tried.
+            When someone fails the owner questions, the attempt lands here with the questions they got wrong,
+            and the finder can see that someone tried.
           </p>
         </div>
       )}
@@ -66,9 +66,7 @@ export default function LogPage() {
         {(tries ?? []).map((t) => (
           <li key={t.id} data-outcome={t.outcome}>
             <div className="log-top">
-              <span className={`log-tag ${t.outcome}`}>
-                {t.outcome === "failed" ? "Refused" : "Passed"}
-              </span>
+              <span className={`log-tag ${t.outcome}`}>{t.outcome === "failed" ? "Refused" : "Passed"}</span>
               <span className="tiny">{timeAgo(t.at)}</span>
             </div>
             <Link href={`/case/${t.itemId}`} className="log-item">
@@ -92,8 +90,8 @@ export default function LogPage() {
       </ul>
 
       <p className="note">
-        A device that fails twice on the same item is closed out of it, and the case goes to the
-        lost and found desk with proof of ownership.
+        A device that fails twice on the same item is closed out of it, and the case goes to the lost and
+        found desk with proof of ownership.
       </p>
     </>
   );

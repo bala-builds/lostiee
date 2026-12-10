@@ -19,6 +19,7 @@ const sans = localFont({
   display: "swap",
 });
 
+/** Page metadata: title, description and the PWA manifest. */
 export const metadata: Metadata = {
   title: "Trace - the lost & found detective",
   description:
@@ -29,6 +30,7 @@ export const metadata: Metadata = {
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
 };
 
+/** Viewport settings, so the app renders at phone width without zoom-out. */
 export const viewport: Viewport = {
   themeColor: "#f5f2ec",
   width: "device-width",

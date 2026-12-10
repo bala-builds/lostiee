@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { seedIfEmpty } from "@/lib/store/seed";
+import { seedIfEmpty } from "@/lib/repositories/seed";
 
 export default function Boot() {
   useEffect(() => {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Item } from "@/lib/types";
+import type { Item } from "@/lib/models";
 import { timeAgo } from "@/lib/format";
 
 export default function CaseRow({
@@ -23,9 +23,7 @@ export default function CaseRow({
           {item.placeLabel} · {timeAgo(item.occurredAt)}
         </div>
       </div>
-      {matchScore !== undefined && (
-        <span className="badge match">{Math.round(matchScore * 100)}%</span>
-      )}
+      {matchScore !== undefined && <span className="badge match">{Math.round(matchScore * 100)}%</span>}
     </Link>
   );
 }

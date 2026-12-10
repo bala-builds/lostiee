@@ -8,12 +8,18 @@ export type DisasterVariant = {
   seeds: DisasterSeed[];
 };
 
+/** The twenty five disaster response scenarios, each with its own regions and resources. */
 export const DISASTER_VARIANTS: DisasterVariant[] = [
   {
     slug: "flood",
     title: "Flood Response",
     blurb: "Boats, pumps and high-ground shelters",
-    places: ["Ward 7 riverside", "Ward 12 low-lying colony", "Ward 3 school shelter", "Ward 9 bridge approach"],
+    places: [
+      "Ward 7 riverside",
+      "Ward 12 low-lying colony",
+      "Ward 3 school shelter",
+      "Ward 9 bridge approach",
+    ],
     resources: ["Rescue boats", "Dewatering pumps", "Drinking water", "Medical teams"],
     seeds: [
       ["Family stranded on a roof", 0, 6, 5, 3, "Two children, no drinking water"],
@@ -104,7 +110,12 @@ export const DISASTER_VARIANTS: DisasterVariant[] = [
     slug: "spill",
     title: "Chemical Spill Response",
     blurb: "Exclusion zones, decontamination and antidotes",
-    places: ["Industrial estate unit 6", "Drain near the canal", "Residential lane 3", "Water treatment plant"],
+    places: [
+      "Industrial estate unit 6",
+      "Drain near the canal",
+      "Residential lane 3",
+      "Water treatment plant",
+    ],
     resources: ["Hazmat suits", "Neutralising agent", "Decontamination tents", "Antidote stock"],
     seeds: [
       ["Tanker leaking at unit 6", 0, 12, 5, 1, "Fumes spreading, staff evacuating"],

@@ -7,8 +7,8 @@ import TopBar from "@/components/TopBar";
 import ScoreRing from "@/components/ScoreRing";
 import Steps from "@/components/Steps";
 import AgentTrace from "@/components/AgentTrace";
-import type { Item, Match } from "@/lib/types";
-import { getItem, getMatch } from "@/lib/store/db";
+import type { Item, Match } from "@/lib/models";
+import { getItem, getMatch } from "@/lib/repositories/board-repository";
 
 export default function MatchPage() {
   const { id } = useParams<{ id: string }>();
@@ -46,8 +46,7 @@ export default function MatchPage() {
       <Steps current={1} />
       <h1 className="h1 page-title">This looks like yours.</h1>
       <p className="lede">
-        One number, built from the photo, the words, and how close the two reports are in place and
-        time.
+        One number, built from the photo, the words, and how close the two reports are in place and time.
       </p>
 
       <div className="card">
@@ -68,7 +67,14 @@ export default function MatchPage() {
           {match.score.evidence.map((e) => (
             <li key={e}>
               <span className="tick" aria-hidden="true">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                <svg
+                  width="10"
+                  height="10"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                >
                   <path d="M4 12.5l5 5L20 6.5" />
                 </svg>
               </span>
@@ -106,15 +112,15 @@ export default function MatchPage() {
       <div className="card">
         <p className="label">Before handover</p>
         <p className="body-text" style={{ marginTop: 0 }}>
-          Three questions, drawn from details the finder recorded but never published. Two correct
-          answers and a claim code is issued.
+          Three questions, drawn from details the finder recorded but never published. Two correct answers and
+          a claim code is issued.
         </p>
         <button className="btn primary mt16" onClick={() => router.push(`/verify/${match.id}`)}>
           Prove it is mine
         </button>
         <p className="note">
-          The claimant is not told which answers were right. Failed attempts are logged against the
-          device, and a second failure closes the case to that device.
+          The claimant is not told which answers were right. Failed attempts are logged against the device,
+          and a second failure closes the case to that device.
         </p>
       </div>
     </>

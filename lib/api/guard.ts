@@ -4,15 +4,17 @@
  * capped, photos accepted only as base64 images of a known type.
  */
 export const MAX_BODY_BYTES = 2_000_000;
+/** The longest free-text field a request may carry. */
 export const MAX_TEXT = 500;
+/** The largest base64 photo a request may carry. */
 export const MAX_PHOTO_CHARS = 1_500_000;
 
 const DATA_IMAGE = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/;
 
 export type ReadResult =
-  | { ok: true; data: Record<string, unknown> }
-  | { ok: false; status: number; reason: string };
+  { ok: true; data: Record<string, unknown> } | { ok: false; status: number; reason: string };
 
+/** Trim, collapse whitespace and cap one free-text field. */
 export function cleanText(value: unknown, max = MAX_TEXT): string {
   if (typeof value !== "string") return "";
   return value
@@ -22,15 +24,21 @@ export function cleanText(value: unknown, max = MAX_TEXT): string {
     .slice(0, max);
 }
 
+/** True for a base64 image of a type the reader accepts. */
 export function isPhoto(value: unknown): value is string {
   return typeof value === "string" && value.length <= MAX_PHOTO_CHARS && DATA_IMAGE.test(value);
 }
 
+/** Keep the strings in a list, drop blanks and cap the count. */
 export function cleanList(value: unknown, max = 8): string[] {
   if (!Array.isArray(value)) return [];
-  return value.map((v) => cleanText(v, 120)).filter(Boolean).slice(0, max);
+  return value
+    .map((v) => cleanText(v, 120))
+    .filter(Boolean)
+    .slice(0, max);
 }
 
+/** Read a JSON body within the size cap, or say why it cannot be read. */
 export async function readJson(req: Request): Promise<ReadResult> {
   const type = req.headers.get("content-type") ?? "";
   if (!type.toLowerCase().includes("application/json")) {

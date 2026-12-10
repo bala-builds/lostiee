@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import TopBar from "@/components/TopBar";
-import type { Attempt, Item, Match } from "@/lib/types";
-import { getItem, listAttempts, listMatches } from "@/lib/store/db";
+import type { Attempt, Item, Match } from "@/lib/models";
+import { getItem, listAttempts, listMatches } from "@/lib/repositories/board-repository";
 import { shortDate, timeAgo } from "@/lib/format";
 
 export default function CasePage() {
@@ -150,8 +150,8 @@ export default function CasePage() {
           </ul>
           {refused.length > 0 && (
             <p className="note" style={{ borderColor: "var(--warn)" }}>
-              This item is closed to any device that has failed twice. The desk takes over with
-              proof of ownership.
+              This item is closed to any device that has failed twice. The desk takes over with proof of
+              ownership.
             </p>
           )}
         </div>

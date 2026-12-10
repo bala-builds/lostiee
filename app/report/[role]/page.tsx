@@ -2,25 +2,47 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import TopBar from "@/components/TopBar";
 import PhotoInput from "@/components/PhotoInput";
-import { CATEGORIES, type Category, type Item, type ItemAttrs, type Role, type WatchNotice } from "@/lib/types";
+import { CATEGORIES, type Category, type ItemAttrs, type Role } from "@/lib/models";
 import { PLACES, placeById } from "@/lib/places";
-import { computeSignature } from "@/lib/matching/image";
-import { scorePair, MATCH_THRESHOLD } from "@/lib/matching/score";
-import { listItems, putItem, putMatch, putNotice } from "@/lib/store/db";
-import { SAMPLE_CASES } from "@/lib/store/seed";
-import { questionsFor } from "@/lib/verify/questions";
-import { attrsFrom, enrichCandidates, generateQuestions, readPhoto } from "@/lib/ai/client";
+import { computeSignature } from "@/lib/services/matching/image";
+import { scorePair } from "@/lib/services/matching/score";
+import { listItems, putItem, putMatch, putNotice } from "@/lib/repositories/board-repository";
+import { SAMPLE_CASES } from "@/lib/repositories/seed";
+import { questionsFor } from "@/lib/services/questions/bank";
+import { enrichCandidates, generateQuestions, type VisionResult } from "@/lib/ai/client";
 import { refFor, uid } from "@/lib/format";
+import { buildItem, draftProblem } from "@/lib/services/reporting/draft";
+import { submitReport, type ReportDeps } from "@/lib/services/reporting/submit-report";
+import { usePhotoReader } from "@/hooks/usePhotoReader";
 
+/** The local wall-clock value a datetime-local input expects. */
 function localNow() {
   const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
   return d.toISOString().slice(0, 16);
 }
 
-type AiState = "idle" | "reading" | "done" | "off";
+/** The time a fresh report starts at: now, read once when the form opens. */
+function startingTime(): string {
+  return localNow();
+}
+
+/** The time a sample case happened, `hoursAgo` before now, as a local input value. */
+function sampleTime(hoursAgo: number): string {
+  const t = new Date(Date.now() - hoursAgo * 36e5 - new Date().getTimezoneOffset() * 60000);
+  return t.toISOString().slice(0, 16);
+}
+
+/** What the report path needs from the outside world, wired to the real board. */
+const deps: ReportDeps = {
+  store: { listItems, putItem, putMatch, putNotice },
+  score: scorePair,
+  enrich: enrichCandidates,
+  newId: uid,
+  now: () => new Date().toISOString(),
+};
 
 export default function ReportPage() {
   const params = useParams<{ role: string }>();
@@ -32,57 +54,37 @@ export default function ReportPage() {
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<Category>("wallet");
   const [placeId, setPlaceId] = useState(PLACES[0].id);
-  const [when, setWhen] = useState(localNow());
+  // Read once, at mount: the form opens on the current local time.
+  const [when, setWhen] = useState(startingTime);
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
-  const [questions, setQuestions] = useState<string[]>(() => questionsFor("wallet"));
-  const [answers, setAnswers] = useState<string[]>(["", "", ""]);
-  const [attrs, setAttrs] = useState<ItemAttrs | null>(null);
-  const [ai, setAi] = useState<AiState>("idle");
-  const [aiNote, setAiNote] = useState<string>("");
+  // Questions come from the model when it has answered, and from the bank
+  // otherwise. Derived, never copied into state, so the two cannot disagree.
+  const [modelQuestions, setModelQuestions] = useState<string[] | null>(null);
+  const questions = useMemo(() => modelQuestions ?? questionsFor(category), [modelQuestions, category]);
+
+  // Answers are keyed by question, so a change of question cannot leave a stale
+  // answer sitting under the wrong prompt.
+  const [answersByQuestion, setAnswersByQuestion] = useState<Record<string, string>>({});
+  const answers = questions.map((q) => answersByQuestion[q] ?? "");
+  const setAnswer = (question: string, value: string) =>
+    setAnswersByQuestion((prev) => ({ ...prev, [question]: value }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // The question bank follows the category until the model writes its own.
-  useEffect(() => {
-    if (attrs?.source === "model") return;
-    setQuestions(questionsFor(category));
-  }, [category, attrs?.source]);
+  // The reading fills whichever fields the person has not typed into yet.
+  const onReading = useCallback((reading: VisionResult) => {
+    const data = reading.data;
+    if (!data) return;
+    setTitle((prev) => (prev.trim() ? prev : (data.title ?? prev)));
+    setDescription((prev) => (prev.trim() ? prev : (data.description ?? prev)));
+    if (data.category) setCategory(data.category as Category);
+  }, []);
 
-  useEffect(() => {
-    setAnswers((prev) => questions.map((_, i) => prev[i] ?? ""));
-  }, [questions]);
+  const reader = usePhotoReader(onReading);
+  const attrs: ItemAttrs | null = reader.attrs;
 
-  async function readWithAi(source: string, hint: string) {
-    setAi("reading");
-    setAiNote("");
-    const reading = await readPhoto(source, hint);
-    if (!reading.ok) {
-      setAi("off");
-      setAiNote(
-        reading.reason === "no-key"
-          ? "No model key on this deployment, so the photo is scored locally."
-          : "The photo reader did not answer, so this report is scored locally."
-      );
-      return null;
-    }
-    const next = attrsFrom(reading);
-    if (!next) {
-      setAi("off");
-      return null;
-    }
-    setAttrs(next);
-    setAi("done");
-    if (!title.trim() && reading.data?.title) setTitle(reading.data.title);
-    if (!description.trim() && reading.data?.description) setDescription(reading.data.description);
-    if (reading.data?.category) setCategory(reading.data.category as Category);
-    setAiNote(
-      [next.colour, next.brand, ...next.marks].filter(Boolean).join(" · ") || "Read by the vision model"
-    );
-    return next;
-  }
-
-  async function makeQuestions(reading: ItemAttrs | null) {
+  async function askModel(reading: ItemAttrs | null) {
     if (role !== "found") return;
     const res = await generateQuestions({
       title: title.trim() || "Lost property",
@@ -94,12 +96,12 @@ export default function ReportPage() {
       photo: photo ?? undefined,
     });
     if (res.ok && res.questions.length >= 3) {
-      setQuestions(res.questions.slice(0, 3));
-      setAnswers(["", "", ""]);
+      setModelQuestions(res.questions.slice(0, 3));
+      setAnswersByQuestion({});
     }
   }
 
-  function useSample(key: string) {
+  function loadSample(key: string) {
     const s = SAMPLE_CASES.find((c) => c.key === key);
     if (!s) return;
     setPhoto(s.photo);
@@ -107,129 +109,51 @@ export default function ReportPage() {
     setDescription(s.description);
     setCategory(s.category);
     setPlaceId(s.placeId);
-    setAttrs(null);
-    setQuestions(s.facts.map((f) => f[0]));
-    const t = new Date(Date.now() - s.hoursAgo * 36e5 - new Date().getTimezoneOffset() * 60000);
-    setWhen(t.toISOString().slice(0, 16));
-    setAnswers(s.facts.map((f) => f[1]));
+    reader.reset();
+    setModelQuestions(s.facts.map((f) => f[0]));
+    setWhen(sampleTime(s.hoursAgo));
+    setAnswersByQuestion(Object.fromEntries(s.facts.map((f) => [f[0], f[1]])));
     if (!name) setName("Kiran Kumar");
     if (!contact) setContact("+91 90000 66778");
     if (photo !== s.photo) {
-      void readWithAi(s.photo, s.title);
+      void reader.read(s.photo, s.title);
     }
   }
 
   async function submit() {
     setError(null);
-    if (!photo) return setError("Add a photo first.");
-    if (!title.trim()) return setError("Give it a one-line name.");
-    if (role === "found" && answers.slice(0, questions.length).some((a) => !a.trim())) {
-      return setError("Answer the three owner-only questions. They stay private.");
+    const problem = draftProblem({ photo, title, role, questions, answers });
+    if (problem) {
+      setError(problem);
+      return;
     }
     setBusy(true);
     try {
-      const signature = await computeSignature(photo);
+      const signature = await computeSignature(photo as string);
       const place = placeById(placeId);
       const all = await listItems();
-      const item: Item = {
+      const item = buildItem({
         id: uid("it_"),
         ref: refFor(100 + all.length + 1),
         role,
-        title: title.trim(),
-        description: description.trim(),
+        title,
+        description,
         category,
-        placeId: place.id,
-        placeLabel: place.label,
-        lat: place.lat,
-        lng: place.lng,
+        place,
         occurredAt: new Date(when).toISOString(),
-        photo,
+        photo: photo as string,
         signature,
-        contactName: name.trim() || "Anonymous",
-        contactHandle: contact.trim(),
-        privateFacts:
-          role === "found" ? questions.map((q, i) => ({ question: q, answer: answers[i] ?? "" })) : [],
-        attrs: attrs ?? undefined,
-        status: "open",
+        name,
+        contact,
+        questions,
+        answers,
+        attrs,
         createdAt: new Date().toISOString(),
-      };
-      await putItem(item);
-
-      const corpus = all.map((i) => `${i.title} ${i.description}`);
-      const othersRaw = all.filter((i) => i.role !== role);
-      // Read the other side's photos too when a key is present, so the vision
-      // signal counts on both records rather than only on this one.
-      const others = attrs ? await enrichCandidates(othersRaw, 3) : othersRaw;
-
-      const scored = others
-        .map((other) => ({
-          other,
-          score: role === "found" ? scorePair(other, item, corpus) : scorePair(item, other, corpus),
-        }))
-        .sort((a, b) => b.score.total - a.score.total);
-
-      // Keep any vision readings we just made, so they are not paid for twice.
-      for (const s of scored) {
-        if (s.other.attrs && !othersRaw.find((o) => o.id === s.other.id)?.attrs) {
-          await putItem(s.other);
-        }
-      }
-
-      const best = scored[0];
-      if (best && best.score.total >= MATCH_THRESHOLD) {
-        const matchId = uid("m_");
-        await putMatch({
-          id: matchId,
-          lostId: role === "lost" ? item.id : best.other.id,
-          foundId: role === "found" ? item.id : best.other.id,
-          score: best.score,
-          createdAt: new Date().toISOString(),
-        });
-        await putItem({ ...item, status: "matched" });
-        await putItem({ ...best.other, status: "matched" });
-
-        // A find wakes every report it matches: the best one and any others.
-        if (role === "found") {
-          await putNotice({
-            id: uid("nt_"),
-            lostId: best.other.id,
-            foundId: item.id,
-            matchId,
-            lostTitle: best.other.title,
-            foundTitle: item.title,
-            at: new Date().toISOString(),
-            read: false,
-          });
-          for (const s of scored) {
-            if (s.score.total < MATCH_THRESHOLD) continue;
-            if (s.other.id === best.other.id) continue;
-            const extraId = uid("m_");
-            await putMatch({
-              id: extraId,
-              lostId: s.other.id,
-              foundId: item.id,
-              score: s.score,
-              createdAt: new Date().toISOString(),
-            });
-            const notice: WatchNotice = {
-              id: uid("nt_"),
-              lostId: s.other.id,
-              foundId: item.id,
-              matchId: extraId,
-              lostTitle: s.other.title,
-              foundTitle: item.title,
-              at: new Date().toISOString(),
-              read: false,
-            };
-            await putNotice(notice);
-          }
-        }
-        router.push(`/match/${matchId}`);
-        return;
-      }
-
-      // Nothing matched. A lost report stays open and watched.
-      router.push(`/case/${item.id}`);
+      });
+      const outcome = await submitReport(item, deps);
+      const next =
+        outcome.matched && outcome.matchId ? `/match/${outcome.matchId}` : `/case/${outcome.itemId}`;
+      router.push(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
       setBusy(false);
@@ -242,9 +166,7 @@ export default function ReportPage() {
       <Link href="/" className="back">
         ← Back
       </Link>
-      <h1 className="h1 page-title">
-        {role === "lost" ? "Report what you lost" : "Log what you found"}
-      </h1>
+      <h1 className="h1 page-title">{role === "lost" ? "Report what you lost" : "Log what you found"}</h1>
       <p className="lede">
         {role === "lost"
           ? "One photo, one line, where and when. Trace keeps checking new finds against it."
@@ -257,17 +179,17 @@ export default function ReportPage() {
           value={photo}
           onChange={(next) => {
             setPhoto(next);
-            setAttrs(null);
-            if (next) void readWithAi(next, title).then((reading) => makeQuestions(reading));
+            reader.reset();
+            if (next) void reader.read(next, title).then((reading) => askModel(reading));
           }}
         />
-        {ai !== "idle" && (
-          <div className="ai-strip" data-state={ai}>
+        {reader.state !== "idle" && (
+          <div className="ai-strip" data-state={reader.state}>
             <span className="ai-dot" />
             <span>
-              {ai === "reading" && "Reading the photo…"}
-              {ai === "done" && `Read by the vision model · ${aiNote}`}
-              {ai === "off" && aiNote}
+              {reader.state === "reading" && "Reading the photo…"}
+              {reader.state === "done" && `Read by the vision model · ${reader.note}`}
+              {reader.state === "off" && reader.note}
             </span>
           </div>
         )}
@@ -277,7 +199,7 @@ export default function ReportPage() {
               No photo handy? Use a sample case
             </span>
             {SAMPLE_CASES.map((s) => (
-              <button key={s.key} className="chip" onClick={() => useSample(s.key)} type="button">
+              <button key={s.key} className="chip" onClick={() => loadSample(s.key)} type="button">
                 {s.label}
               </button>
             ))}
@@ -351,18 +273,14 @@ export default function ReportPage() {
           <div className="section-head">
             <p className="label">Owner-only questions</p>
             {photo && (
-              <button
-                type="button"
-                className="linkish"
-                onClick={() => void makeQuestions(attrs)}
-              >
+              <button type="button" className="linkish" onClick={() => void askModel(attrs)}>
                 Ask the model for three
               </button>
             )}
           </div>
           <p className="small" style={{ marginTop: -2, marginBottom: 14 }}>
-            Answer these from the item itself. They never appear on the case, and the claimant is
-            never told which answers were right.
+            Answer these from the item itself. They never appear on the case, and the claimant is never told
+            which answers were right.
           </p>
           {questions.map((q, i) => (
             <div className="field" key={`${q}-${i}`}>
@@ -373,9 +291,7 @@ export default function ReportPage() {
               <input
                 className="input"
                 value={answers[i] ?? ""}
-                onChange={(e) =>
-                  setAnswers((prev) => prev.map((a, idx) => (idx === i ? e.target.value : a)))
-                }
+                onChange={(e) => setAnswer(q, e.target.value)}
                 placeholder="What only the owner would say"
               />
             </div>
@@ -407,9 +323,7 @@ export default function ReportPage() {
       <button className="btn primary" onClick={submit} disabled={busy}>
         {busy ? "Checking the board…" : role === "lost" ? "Report it lost" : "Log it found"}
       </button>
-      <p className="note">
-        In this demo the board lives on this device. Nothing is posted publicly.
-      </p>
+      <p className="note">In this demo the board lives on this device. Nothing is posted publicly.</p>
     </>
   );
 }

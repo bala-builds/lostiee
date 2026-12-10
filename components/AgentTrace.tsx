@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Item } from "@/lib/types";
+import type { Item } from "@/lib/models";
 
 interface Trace {
   lost: { reading: string; asks: string[] };
@@ -65,6 +65,9 @@ export default function AgentTrace({
     return () => {
       live = false;
     };
+    // Re-run only when the case changes; the rest of the props feed the request
+    // that is built inside the effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lost.id, found.id]);
 
   if (state === "off") return null;

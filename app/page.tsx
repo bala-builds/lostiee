@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import TopBar from "@/components/TopBar";
 import CaseRow from "@/components/CaseRow";
-import type { Item, WatchNotice } from "@/lib/types";
-import { listItems, listMatches, listNotices, markNoticeRead } from "@/lib/store/db";
-import { seedIfEmpty } from "@/lib/store/seed";
+import type { Item, WatchNotice } from "@/lib/models";
+import { listItems, listMatches, listNotices, markNoticeRead } from "@/lib/repositories/board-repository";
+import { seedIfEmpty } from "@/lib/repositories/seed";
 import { timeAgo } from "@/lib/format";
 
 export default function Home() {
@@ -40,8 +40,8 @@ export default function Home() {
         Or found it?
       </h1>
       <p className="lede">
-        One place for the whole campus. Report it once, and Trace keeps looking until it is back
-        with the person who can prove it is theirs.
+        One place for the whole campus. Report it once, and Trace keeps looking until it is back with the
+        person who can prove it is theirs.
       </p>
 
       {unread.length > 0 && (
@@ -73,7 +73,14 @@ export default function Home() {
       <div className="doors">
         <Link href="/report/lost" className="door">
           <span className="door-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
               <circle cx="11" cy="11" r="6.5" />
               <path d="M16 16l4.5 4.5" />
             </svg>
@@ -83,7 +90,14 @@ export default function Home() {
             <span className="door-sub">Report it once, matches come to you</span>
           </span>
           <span className="arrow" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            >
               <path d="M5 12h13M12 5l7 7-7 7" />
             </svg>
           </span>
@@ -91,7 +105,14 @@ export default function Home() {
 
         <Link href="/report/found" className="door primary">
           <span className="door-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            >
               <path d="M12 5v14M5 12h14" />
             </svg>
           </span>
@@ -100,7 +121,14 @@ export default function Home() {
             <span className="door-sub">Log it and set the owner-only questions</span>
           </span>
           <span className="arrow" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            >
               <path d="M5 12h13M12 5l7 7-7 7" />
             </svg>
           </span>
@@ -146,8 +174,8 @@ export default function Home() {
           </div>
           <div className="card tight">
             <p className="small" style={{ margin: "0 0 10px" }}>
-              These lost reports have no match yet. Trace checks each new find against them, and
-              tells the owner when one lands.
+              These lost reports have no match yet. Trace checks each new find against them, and tells the
+              owner when one lands.
             </p>
             <ul className="watch-list">
               {watching.slice(0, 4).map((w) => (
@@ -171,10 +199,12 @@ export default function Home() {
       <div className="card tight">
         <ol className="steps-list">
           <li>Both sides post a photo, one line and where it happened.</li>
-          <li>Trace fuses the photo, the words, the place and time and what the model reads into one score.</li>
           <li>
-            Nothing changes hands until the claimant answers three questions drawn from details only
-            the owner would know.
+            Trace fuses the photo, the words, the place and time and what the model reads into one score.
+          </li>
+          <li>
+            Nothing changes hands until the claimant answers three questions drawn from details only the owner
+            would know.
           </li>
         </ol>
         <p className="note">

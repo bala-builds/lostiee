@@ -56,7 +56,12 @@ export default function PhotoInput({
           </button>
         </div>
       ) : (
-        <button type="button" className="photo-input" onClick={() => inputRef.current?.click()} style={{ width: "100%" }}>
+        <button
+          type="button"
+          className="photo-input"
+          onClick={() => inputRef.current?.click()}
+          style={{ width: "100%" }}
+        >
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7b7466" strokeWidth="1.4">
             <rect x="3" y="6" width="18" height="14" rx="3" />
             <circle cx="12" cy="13" r="3.4" />

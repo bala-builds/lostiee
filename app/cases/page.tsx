@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import TopBar from "@/components/TopBar";
 import CaseRow from "@/components/CaseRow";
-import type { Item, Match } from "@/lib/types";
-import { listItems, listMatches } from "@/lib/store/db";
-import { seedIfEmpty } from "@/lib/store/seed";
+import type { Item, Match } from "@/lib/models";
+import { listItems, listMatches } from "@/lib/repositories/board-repository";
+import { seedIfEmpty } from "@/lib/repositories/seed";
 
 type Filter = "all" | "lost" | "found";
 

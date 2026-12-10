@@ -1,23 +1,15 @@
-import { NextResponse } from "next/server";
-import { readPhoto } from "@/lib/ai/vision";
-import { cleanText, isPhoto, readJson } from "@/lib/api/guard";
+import { withJson } from "@/lib/api/handler";
+import { readPhoto, visionRequest } from "@/lib/services/vision/read-photo";
 
+/** Photo reading needs the Node runtime. */
 export const runtime = "nodejs";
+/** Each request is answered fresh, never cached. */
 export const dynamic = "force-dynamic";
 
+/** POST /api/vision: read one photo. Parse, call the service, return. */
 export async function POST(req: Request) {
-  try {
-    const body = await readJson(req);
-    if (!body.ok) return NextResponse.json({ ok: false, reason: body.reason }, { status: body.status });
-    const photo = body.data.photo;
-    if (!isPhoto(photo)) return NextResponse.json({ ok: false, reason: "no-photo" }, { status: 400 });
-    const hint = cleanText(body.data.hint, 200);
-    const result = await readPhoto(photo, hint || undefined);
-    return NextResponse.json(result);
-  } catch (e) {
-    return NextResponse.json(
-      { ok: false, reason: e instanceof Error ? e.message : "bad-request" },
-      { status: 500 }
-    );
-  }
+  return withJson(req, async (body) => {
+    const { photo, hint } = visionRequest(body);
+    return readPhoto(photo, hint);
+  });
 }

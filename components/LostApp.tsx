@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { LostVariant } from "@/lib/variants/lost";
-import { overlap, scoreVariantMatch } from "@/lib/matching/variant";
+import { overlap, scoreVariantMatch } from "@/lib/services/matching/variant";
 
 type Found = {
   id: string;
@@ -15,8 +15,6 @@ type Found = {
 };
 
 type Attempt = { id: string; itemTitle: string; when: string; right: number; blocked: boolean };
-
-type MatchRow = { item: Found; score: number; reasons: string[] };
 
 function questionsFor(item: Found) {
   return [
@@ -53,7 +51,7 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
       colour: s[2],
       mark: s[3],
       contents: s[4],
-    })),
+    }))
   );
   const [text, setText] = useState("");
   const [place, setPlace] = useState(variant.places[0]);
@@ -104,7 +102,10 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
     if (!openItem) return;
     const qs = questionsFor(openItem);
     const right = qs.reduce((n, q, i) => n + (judge(answers[i] ?? "", q.a) ? 1 : 0), 0);
-    const code = right >= 2 ? `TRC-${openItem.id.slice(-2).toUpperCase()}${Math.floor(100 + Math.random() * 899)}` : undefined;
+    const code =
+      right >= 2
+        ? `TRC-${openItem.id.slice(-2).toUpperCase()}${Math.floor(100 + Math.random() * 899)}`
+        : undefined;
     setResult({ right, code });
     if (code) {
       setClaimCode(code);
@@ -136,13 +137,26 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
 
       <nav className="vtabs">
         {(["board", "report", "claims"] as const).map((t) => (
-          <button key={t} className={tab === t ? "on" : ""} aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t === "board" ? "Board" : t === "report" ? "Report" : `Claims${attempts.length ? ` (${attempts.length})` : ""}`}
+          <button
+            key={t}
+            className={tab === t ? "on" : ""}
+            aria-pressed={tab === t}
+            onClick={() => setTab(t)}
+          >
+            {t === "board"
+              ? "Board"
+              : t === "report"
+                ? "Report"
+                : `Claims${attempts.length ? ` (${attempts.length})` : ""}`}
           </button>
         ))}
       </nav>
 
-      {notice && <p className="vnotice" role="status" aria-live="polite">{notice}</p>}
+      {notice && (
+        <p className="vnotice" role="status" aria-live="polite">
+          {notice}
+        </p>
+      )}
 
       {tab === "board" && (
         <section>
@@ -160,7 +174,14 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
                         <li key={r}>{r}</li>
                       ))}
                     </ul>
-                    <button className="vbtn" onClick={() => { setOpenItem(m.item); setAnswers(["", "", ""]); setResult(null); }}>
+                    <button
+                      className="vbtn"
+                      onClick={() => {
+                        setOpenItem(m.item);
+                        setAnswers(["", "", ""]);
+                        setResult(null);
+                      }}
+                    >
                       Prove it is mine
                     </button>
                   </div>
@@ -181,7 +202,14 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
                     {f.mine ? " · your post" : ""}
                   </p>
                 </div>
-                <button className="vbtn ghost" onClick={() => { setOpenItem(f); setAnswers(["", "", ""]); setResult(null); }}>
+                <button
+                  className="vbtn ghost"
+                  onClick={() => {
+                    setOpenItem(f);
+                    setAnswers(["", "", ""]);
+                    setResult(null);
+                  }}
+                >
                   Claim
                 </button>
               </article>
@@ -196,7 +224,11 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
           <form onSubmit={query ? addFound : submitReport}>
             <label>
               What is it
-              <input value={text} onChange={(e) => setText(e.target.value)} placeholder="black leather wallet" />
+              <input
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="black leather wallet"
+              />
             </label>
             <label>
               Where
@@ -219,9 +251,7 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
               </button>
             )}
           </form>
-          <p className="vmeta">
-            Kinds of item handled here: {variant.cats.join(", ")}.
-          </p>
+          <p className="vmeta">Kinds of item handled here: {variant.cats.join(", ")}.</p>
         </section>
       )}
 
@@ -259,7 +289,12 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
             <h2>{openItem.title}</h2>
             <p className="vmeta">{openItem.place}</p>
             {!result && (
-              <form onSubmit={(e) => { e.preventDefault(); verify(); }}>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  verify();
+                }}
+              >
                 {qs.map((q, i) => (
                   <label key={q.q}>
                     {q.q}
@@ -273,24 +308,42 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
                     />
                   </label>
                 ))}
-                <button className="vbtn" type="submit">Submit answers</button>
-                <button type="button" className="vbtn ghost" onClick={() => setOpenItem(null)}>Cancel</button>
+                <button className="vbtn" type="submit">
+                  Submit answers
+                </button>
+                <button type="button" className="vbtn ghost" onClick={() => setOpenItem(null)}>
+                  Cancel
+                </button>
               </form>
             )}
             {result && (
               <div>
                 {result.code ? (
                   <>
-                    <p className="vok" role="status">Claim code {result.code}</p>
+                    <p className="vok" role="status">
+                      Claim code {result.code}
+                    </p>
                     <p className="vmeta">Two of three correct. Take the code to the desk.</p>
                   </>
                 ) : (
                   <>
-                    <p className="vbad" role="alert">Blocked: {result.right} of 3 correct.</p>
-                    <p className="vmeta">The attempt is logged against this device and shown to the finder.</p>
+                    <p className="vbad" role="alert">
+                      Blocked: {result.right} of 3 correct.
+                    </p>
+                    <p className="vmeta">
+                      The attempt is logged against this device and shown to the finder.
+                    </p>
                   </>
                 )}
-                <button className="vbtn" onClick={() => { setOpenItem(null); setResult(null); }}>Close</button>
+                <button
+                  className="vbtn"
+                  onClick={() => {
+                    setOpenItem(null);
+                    setResult(null);
+                  }}
+                >
+                  Close
+                </button>
               </div>
             )}
           </div>

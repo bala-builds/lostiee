@@ -1,4 +1,4 @@
-import type { Place } from "./types";
+import type { Place } from "@/lib/models";
 
 /**
  * Campus places. The names are the facilities NIAT actually lists for its
@@ -20,6 +20,7 @@ export const PLACES: Place[] = [
   { id: "exam-hall", label: "Exam hall", lat: 17.4475, lng: 78.3491 },
 ];
 
+/** Look a place up by id, falling back to the first campus place. */
 export function placeById(id: string): Place {
   return PLACES.find((p) => p.id === id) ?? PLACES[0];
 }

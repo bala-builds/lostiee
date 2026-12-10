@@ -5,10 +5,17 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import TopBar from "@/components/TopBar";
 import Steps from "@/components/Steps";
-import type { Claim, ClaimAnswer, Item, Match, PrivateFact } from "@/lib/types";
-import { getItem, getMatch, listAttempts, putAttempt, putClaim, putItem } from "@/lib/store/db";
-import { gradeAnswer, gradeClaim, makeClaimCode } from "@/lib/verify/claim";
-import { questionsFor } from "@/lib/verify/questions";
+import type { Claim, ClaimAnswer, Item, Match, PrivateFact } from "@/lib/models";
+import {
+  getItem,
+  getMatch,
+  listAttempts,
+  putAttempt,
+  putClaim,
+  putItem,
+} from "@/lib/repositories/board-repository";
+import { gradeAnswer, gradeClaim, makeClaimCode } from "@/lib/services/verification/claim";
+import { questionsFor } from "@/lib/services/questions/bank";
 import { deviceId, uid } from "@/lib/format";
 
 type Msg = { who: "agent" | "me" | "system"; text: string };
@@ -27,13 +34,12 @@ export default function VerifyPage() {
   const facts = useRef<PrivateFact[]>([]);
   const answers = useRef<ClaimAnswer[]>([]);
   const idx = useRef(0);
-  const found = useRef<Item | null>(null);
+  const [found, setFound] = useState<Item | null>(null);
   const match = useRef<Match | null>(null);
   const started = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const say = (text: string, who: Msg["who"] = "agent") =>
-    setMsgs((m) => [...m, { who, text }]);
+  const say = (text: string, who: Msg["who"] = "agent") => setMsgs((m) => [...m, { who, text }]);
 
   async function ask(i: number) {
     setTyping(true);
@@ -52,7 +58,7 @@ export default function VerifyPage() {
       match.current = m;
       const f = await getItem(m.foundId);
       if (!f) return;
-      found.current = f;
+      setFound(f);
       facts.current = f.privateFacts.length
         ? f.privateFacts
         : questionsFor(f.category).map((q) => ({ question: q, answer: "" }));
@@ -70,6 +76,8 @@ export default function VerifyPage() {
       say("Three questions before anything changes hands. Answer from memory, not from the photo.");
       await ask(0);
     })();
+    // The claim flow is set up once per match; `ask` only reads refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchId]);
 
   useEffect(() => {
@@ -77,7 +85,7 @@ export default function VerifyPage() {
   }, [msgs, typing]);
 
   async function finish() {
-    const f = found.current;
+    const f = found;
     const m = match.current;
     if (!f || !m) return;
     const verdict = gradeClaim(answers.current);
@@ -153,7 +161,13 @@ export default function VerifyPage() {
         Three questions, set by the finder from details never shown on the case.
       </p>
 
-      <div className="chat" ref={scrollRef} role="log" aria-live="polite" aria-label="Verification conversation">
+      <div
+        className="chat"
+        ref={scrollRef}
+        role="log"
+        aria-live="polite"
+        aria-label="Verification conversation"
+      >
         {msgs.map((m, i) => (
           <div key={i} className={`bubble ${m.who}`}>
             {m.text}
@@ -176,8 +190,8 @@ export default function VerifyPage() {
           {verdict.passed ? (
             <>
               <p style={{ margin: "0 0 6px", fontSize: 14.5 }}>
-                Code <span className="mono ink">{verdict.code}</span> is yours. Take it to the lost
-                and found desk with your ID.
+                Code <span className="mono ink">{verdict.code}</span> is yours. Take it to the lost and found
+                desk with your ID.
               </p>
               <Link className="btn primary mt16" href={`/handover/${verdict.id}`}>
                 Arrange the handover
@@ -189,10 +203,10 @@ export default function VerifyPage() {
                 The answers did not match what the finder recorded. This attempt is logged.
               </p>
               <p className="note">
-                One more failed attempt closes this case to this device. Bring proof of ownership to
-                the desk instead.
+                One more failed attempt closes this case to this device. Bring proof of ownership to the desk
+                instead.
               </p>
-              <Link className="btn mt16" href={`/case/${found.current?.id ?? ""}`}>
+              <Link className="btn mt16" href={`/case/${found?.id ?? ""}`}>
                 See the attempt on the case
               </Link>
               <Link className="btn ghost mt16" href="/cases">
@@ -218,7 +232,14 @@ export default function VerifyPage() {
             disabled={!ready}
           />
           <button className="send" onClick={submit} disabled={!ready || !value.trim()} aria-label="Send">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+            >
               <path d="M4 12h14M13 6l6 6-6 6" />
             </svg>
           </button>

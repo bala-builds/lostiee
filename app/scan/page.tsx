@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import TopBar from "@/components/TopBar";
-import type { Claim, Item } from "@/lib/types";
-import { getItem, listClaims, putClaim, putItem } from "@/lib/store/db";
+import type { Claim, Item } from "@/lib/models";
+import { getItem, listClaims, putClaim, putItem } from "@/lib/repositories/board-repository";
 
 export default function ScanPage() {
   const [code, setCode] = useState("");

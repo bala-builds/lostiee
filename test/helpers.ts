@@ -1,5 +1,6 @@
-import type { Category, ImageSignature, Item } from "@/lib/types";
+import type { Category, ImageSignature, Item } from "@/lib/models";
 
+/** A fixed image fingerprint, so scoring tests do not depend on a photo. */
 export function signature(colour = { r: 20, g: 20, b: 20 }, hash = "1111000011110000"): ImageSignature {
   return {
     ahash: hash,
@@ -18,6 +19,7 @@ export function signature(colour = { r: 20, g: 20, b: 20 }, hash = "111100001111
 
 type Overrides = Partial<Item> & { category?: Category };
 
+/** A complete report with sensible defaults, overridable per test. */
 export function makeItem(over: Overrides = {}): Item {
   return {
     id: over.id ?? "item-1",
