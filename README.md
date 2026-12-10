@@ -51,11 +51,11 @@ questions. With no key the app still works, the vision signal is simply absent.
 ## Test it
 
 ```bash
-npm test           # 54 tests, all passing
+npm test           # 58 tests, all passing
 npm run typecheck  # tsc --noEmit, clean
 ```
 
-`npm test` runs the Node test runner through `tsx` over `test/*.test.ts`. **54 tests pass.**
+`npm test` runs the Node test runner through `tsx` over `test/*.test.ts`. **58 tests pass.**
 
 | File | Covers |
 | --- | --- |
@@ -66,6 +66,7 @@ npm run typecheck  # tsc --noEmit, clean
 | `test/guard.test.ts` | the request guard: JSON only, byte cap, text cleaning, photo data URL rules |
 | `test/flow.test.ts` | the whole chain: report, computed match, three questions, two right answers, claim code, and the rejection path |
 | `test/api.test.ts` | the three route handlers called directly: wrong content type, missing or invalid photo, malformed JSON, unknown category, missing reports |
+| `test/variants.test.ts` | the fifty demo configurations: unique slugs and titles, three or more places, resources and seeded records each, in-range indices, no placeholder text |
 | `test/repo.test.ts` | structural guards: no secret shaped strings, no raw HTML injection, alt text on every image, every API route goes through the guard, the model key never appears in a client file |
 
 ## The challenge statement, line by line
@@ -80,6 +81,8 @@ npm run typecheck  # tsc --noEmit, clean
 | Campus setting | `lib/places.ts` holds the real campus places, with coordinates, used by both matching and the report form. |
 
 ## Security
+
+See [SECURITY.md](SECURITY.md) for the full list. In short:
 
 - **No secrets in the tree.** The Gemini key is read from `process.env.GEMINI_API_KEY` on the
   server only (`lib/ai/provider.ts`). No key, token or credential is committed, and none is
@@ -137,5 +140,5 @@ lib/
   api/          request guard
   store/        local database and seed
   variants/     the fifty demo configurations
-test/           54 tests
+test/           58 tests
 ```
