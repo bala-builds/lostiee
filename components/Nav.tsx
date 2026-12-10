@@ -10,14 +10,14 @@ const LINKS = [
   { href: "/trust", label: "Trust" },
 ];
 
-export default function Nav() {
+/**
+ * The four sections. One element, two homes: a bottom bar on a phone, links in
+ * the header once there is a wide screen to put them on.
+ */
+export default function Nav({ compact = false }: { compact?: boolean }) {
   const path = usePathname() || "/";
-  // the verification screen owns the bottom of the screen for its composer
-  if (path.startsWith("/verify")) return null;
-  // the fifty variant demos are self-contained apps with their own chrome
-  if (path === "/v" || path.startsWith("/v/")) return null;
   return (
-    <nav className="nav">
+    <nav className="nav" data-compact={compact ? "hide" : "show"} aria-label="Sections">
       <div className="nav-inner">
         {LINKS.map((l) => (
           <Link key={l.href} href={l.href} data-active={path === l.href}>

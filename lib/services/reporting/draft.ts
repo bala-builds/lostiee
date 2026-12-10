@@ -19,6 +19,8 @@ export interface DraftInput {
   signature: ImageSignature;
   name: string;
   contact: string;
+  /** The session that filed it, so the board knows whose report this is. */
+  ownerHandle?: string;
   questions: string[];
   answers: string[];
   attrs?: ItemAttrs | null;
@@ -73,6 +75,7 @@ export function buildItem(input: DraftInput): Item {
     signature: input.signature,
     contactName: input.name.trim() || "Anonymous",
     contactHandle: input.contact.trim(),
+    ownerHandle: input.ownerHandle?.trim() || undefined,
     privateFacts,
     attrs: input.attrs ?? undefined,
     status: "open",

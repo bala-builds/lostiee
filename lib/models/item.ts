@@ -52,6 +52,8 @@ export interface Item {
   signature: ImageSignature;
   contactName: string;
   contactHandle: string;
+  /** The signed-in handle that filed this report, when it came from a session. */
+  ownerHandle?: string;
   privateFacts: PrivateFact[];
   attrs?: ItemAttrs;
   status: "open" | "matched" | "claimed" | "returned";

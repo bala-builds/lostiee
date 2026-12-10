@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import TopBar from "@/components/TopBar";
 import type { Attempt, Item } from "@/lib/models";
 import { listAttempts, listClaims, listItems } from "@/lib/repositories/board-repository";
 
@@ -24,10 +23,8 @@ export default function TrustPage() {
 
   return (
     <>
-      <TopBar />
-      <h1 className="h1" style={{ fontSize: 34, marginTop: 18 }}>
-        Trust
-      </h1>
+      <p className="eyebrow">Trust</p>
+      <h1 className="h1 page-title">Trust</h1>
       <p className="lede">Anyone can say a wallet is theirs. This is how the board keeps that honest.</p>
 
       <div className="stat">

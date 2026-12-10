@@ -37,6 +37,7 @@ export function makeItem(over: Overrides = {}): Item {
     signature: over.signature ?? signature(),
     contactName: over.contactName ?? "Ravi",
     contactHandle: over.contactHandle ?? "+919885669054",
+    ownerHandle: over.ownerHandle,
     privateFacts: over.privateFacts ?? [
       { question: "What colour is the inside lining?", answer: "dark brown" },
       { question: "What is in the front pocket right now?", answer: "two library slips" },

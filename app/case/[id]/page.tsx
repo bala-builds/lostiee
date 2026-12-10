@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import TopBar from "@/components/TopBar";
+import { useSession } from "@/hooks/useSession";
 import type { Attempt, Item, Match } from "@/lib/models";
 import { getItem, listAttempts, listMatches } from "@/lib/repositories/board-repository";
+import { ownsItem, visiblePrivateFacts } from "@/lib/services/session/session";
 import { shortDate, timeAgo } from "@/lib/format";
 
 export default function CasePage() {
   const { id } = useParams<{ id: string }>();
+  const { session } = useSession();
   const [item, setItem] = useState<Item | null>(null);
   const [match, setMatch] = useState<Match | null>(null);
   const [tries, setTries] = useState<Attempt[]>([]);
@@ -27,63 +29,85 @@ export default function CasePage() {
   }, [id]);
 
   if (!item) {
-    return (
-      <>
-        <TopBar />
-        <p className="small mt24">Loading case…</p>
-      </>
-    );
+    return <p className="small mt24">Loading case…</p>;
   }
 
   const refused = tries.filter((t) => t.outcome === "failed");
+  const mine = ownsItem(session, item);
+  const myFacts = visiblePrivateFacts(session, item);
 
   return (
     <>
-      <TopBar />
       <Link href="/cases" className="back">
         ← The board
       </Link>
 
-      <figure className="case-photo">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={item.photo} alt={`Photo attached to this report: ${item.title}`} />
-      </figure>
+      <div className="split even mt16">
+        <figure className="case-photo">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={item.photo} alt={`Photo attached to this report: ${item.title}`} />
+        </figure>
 
-      <div className="section-head" style={{ marginTop: 18 }}>
-        <span className={`badge ${item.role}`}>{item.role}</span>
-        <span className="tiny mono">{item.ref}</span>
-      </div>
-      <h1 className="h1 page-title">{item.title}</h1>
-      <p className="body-text">{item.description}</p>
+        <div>
+          <div className="row-between">
+            <span className={`badge ${item.role}`}>{item.role}</span>
+            <span className="tiny mono">{item.ref}</span>
+          </div>
+          <h1 className="h1 page-title">{item.title}</h1>
+          <p className="body-text">{item.description}</p>
 
-      <div className="card tight">
-        <dl className="facts">
-          <div>
-            <dt>Where</dt>
-            <dd>{item.placeLabel}</dd>
+          <div className="card tight">
+            <dl className="facts">
+              <div>
+                <dt>Where</dt>
+                <dd>{item.placeLabel}</dd>
+              </div>
+              <div>
+                <dt>When</dt>
+                <dd>{shortDate(item.occurredAt)}</dd>
+              </div>
+              <div>
+                <dt>Reported by</dt>
+                <dd>{mine ? "You" : item.contactName}</dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  {item.status === "returned"
+                    ? "Returned"
+                    : item.status === "matched"
+                      ? "Matched, waiting on ownership"
+                      : item.status === "claimed"
+                        ? "Claim verified"
+                        : "Open"}
+                </dd>
+              </div>
+            </dl>
           </div>
-          <div>
-            <dt>When</dt>
-            <dd>{shortDate(item.occurredAt)}</dd>
-          </div>
-          <div>
-            <dt>Reported by</dt>
-            <dd>{item.contactName}</dd>
-          </div>
-          <div>
-            <dt>Status</dt>
-            <dd>
-              {item.status === "returned"
-                ? "Returned"
-                : item.status === "matched"
-                  ? "Matched, waiting on ownership"
-                  : item.status === "claimed"
-                    ? "Claim verified"
-                    : "Open"}
-            </dd>
-          </div>
-        </dl>
+        </div>
       </div>
+
+      {mine && myFacts.length > 0 && (
+        <div className="card owner-panel mt16">
+          <div className="row-between">
+            <p className="label" style={{ margin: 0 }}>
+              Your owner-only answers
+            </p>
+            <span className="tiny">only you</span>
+          </div>
+          <dl className="facts" style={{ marginTop: 10 }}>
+            {myFacts.map((f) => (
+              <div key={f.question}>
+                <dt>{f.question}</dt>
+                <dd>{f.answer}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="note" style={{ borderColor: "#cfdccf" }}>
+            Nobody else sees these, not the board and not the claimant.
+          </p>
+        </div>
+      )}
 
       {match ? (
         <div className="card mt16">

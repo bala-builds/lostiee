@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import TopBar from "@/components/TopBar";
 import type { Claim, Item } from "@/lib/models";
 import { getItem, listClaims, putClaim, putItem } from "@/lib/repositories/board-repository";
 
@@ -35,13 +34,11 @@ export default function ScanPage() {
 
   return (
     <>
-      <TopBar chip="Finder" />
       <Link href="/" className="back">
         ← Home
       </Link>
-      <h1 className="h1" style={{ fontSize: 30, marginTop: 8 }}>
-        Confirm the handover
-      </h1>
+      <p className="eyebrow">Finder</p>
+      <h1 className="h1 page-title">Confirm the handover</h1>
       <p className="lede">
         Enter the code the owner shows you, or scan their code. This closes the case for both of you.
       </p>

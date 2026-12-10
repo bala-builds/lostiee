@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import TopBar from "@/components/TopBar";
 import Steps from "@/components/Steps";
 import type { Claim, Item } from "@/lib/models";
 import { getClaim, getItem, putClaim } from "@/lib/repositories/board-repository";
@@ -39,63 +38,62 @@ export default function HandoverPage() {
   }
 
   if (!claim) {
-    return (
-      <>
-        <TopBar />
-        <p className="small mt24">Loading claim…</p>
-      </>
-    );
+    return <p className="small mt24">Loading claim…</p>;
   }
 
   return (
     <>
-      <TopBar chip="Handover" />
       <Link href="/cases" className="back">
         ← The board
       </Link>
       <Steps current={3} />
+      <p className="eyebrow">Handover</p>
       <h1 className="h1 page-title">Claim issued</h1>
       <p className="lede">
         {claim.correctCount} of 3 answers matched. Show this code at the desk; the finder scans it to close
         the case.
       </p>
 
-      <div className="ticket">
-        <div className="ticket-top">
-          <p className="label">Claim code</p>
-          <p className="claim-code">{claim.code}</p>
-          <p className="tiny">
-            {item?.ref} · {item?.placeLabel}
+      <div className="split">
+        <div className="ticket">
+          <div className="ticket-top">
+            <p className="label">Claim code</p>
+            <p className="claim-code">{claim.code}</p>
+            <p className="tiny">
+              {item?.ref} · {item?.placeLabel}
+            </p>
+          </div>
+          <div className="ticket-tear" aria-hidden="true" />
+          {qr && (
+            <div className="qr-wrap">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr} alt="handover code" />
+            </div>
+          )}
+          <p className="tiny" style={{ marginTop: 12 }}>
+            The finder scans this to confirm the handover. No personal details travel with it.
           </p>
         </div>
-        <div className="ticket-tear" aria-hidden="true" />
-        {qr && (
-          <div className="qr-wrap">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt="handover code" />
+
+        <div>
+          <div className="card">
+            <p className="label">Pickup slot</p>
+            <div className="stack">
+              {SLOTS.map((s) => (
+                <button key={s} className="slot" data-on={claim.slot === s} onClick={() => pickSlot(s)}>
+                  <span>{s}</span>
+                  <span className="slot-mark" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+            <p className="note">Lost and found desk, ground floor of the Central Library.</p>
           </div>
-        )}
-        <p className="tiny" style={{ marginTop: 12 }}>
-          The finder scans this to confirm the handover. No personal details travel with it.
-        </p>
-      </div>
 
-      <div className="card">
-        <p className="label">Pickup slot</p>
-        <div className="stack">
-          {SLOTS.map((s) => (
-            <button key={s} className="slot" data-on={claim.slot === s} onClick={() => pickSlot(s)}>
-              <span>{s}</span>
-              <span className="slot-mark" aria-hidden="true" />
-            </button>
-          ))}
+          <Link className="btn mt16" href="/scan">
+            Finder: confirm this handover
+          </Link>
         </div>
-        <p className="note">Lost and found desk, ground floor of the Central Library.</p>
       </div>
-
-      <Link className="btn mt16" href="/scan">
-        Finder: confirm this handover
-      </Link>
     </>
   );
 }

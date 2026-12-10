@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
-import TopBar from "@/components/TopBar";
+import { useSession } from "@/hooks/useSession";
 import PhotoInput from "@/components/PhotoInput";
 import { CATEGORIES, type Category, type ItemAttrs, type Role } from "@/lib/models";
 import { PLACES, placeById } from "@/lib/places";
@@ -47,6 +47,7 @@ const deps: ReportDeps = {
 export default function ReportPage() {
   const params = useParams<{ role: string }>();
   const router = useRouter();
+  const { session } = useSession();
   const role: Role = params.role === "found" ? "found" : "lost";
 
   const [photo, setPhoto] = useState<string | null>(null);
@@ -56,8 +57,12 @@ export default function ReportPage() {
   const [placeId, setPlaceId] = useState(PLACES[0].id);
   // Read once, at mount: the form opens on the current local time.
   const [when, setWhen] = useState(startingTime);
-  const [name, setName] = useState("");
-  const [contact, setContact] = useState("");
+  // Null means "nothing typed yet", so the signed-in person fills the field
+  // without an effect copying their name into state behind the form.
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const [typedContact, setTypedContact] = useState<string | null>(null);
+  const name = typedName ?? session?.name ?? "";
+  const contact = typedContact ?? session?.handle ?? "";
   // Questions come from the model when it has answered, and from the bank
   // otherwise. Derived, never copied into state, so the two cannot disagree.
   const [modelQuestions, setModelQuestions] = useState<string[] | null>(null);
@@ -113,8 +118,8 @@ export default function ReportPage() {
     setModelQuestions(s.facts.map((f) => f[0]));
     setWhen(sampleTime(s.hoursAgo));
     setAnswersByQuestion(Object.fromEntries(s.facts.map((f) => [f[0], f[1]])));
-    if (!name) setName("Kiran Kumar");
-    if (!contact) setContact("+91 90000 66778");
+    if (!name) setTypedName("Kiran Kumar");
+    if (!contact) setTypedContact("+91 90000 66778");
     if (photo !== s.photo) {
       void reader.read(s.photo, s.title);
     }
@@ -145,6 +150,7 @@ export default function ReportPage() {
         signature,
         name,
         contact,
+        ownerHandle: session?.handle,
         questions,
         answers,
         attrs,
@@ -162,10 +168,10 @@ export default function ReportPage() {
 
   return (
     <>
-      <TopBar />
       <Link href="/" className="back">
         ← Back
       </Link>
+      <p className="eyebrow">{role === "lost" ? "Report" : "Log a find"}</p>
       <h1 className="h1 page-title">{role === "lost" ? "Report what you lost" : "Log what you found"}</h1>
       <p className="lede">
         {role === "lost"
@@ -173,157 +179,163 @@ export default function ReportPage() {
           : "One photo, one line, where and when. Then three questions only the real owner can answer."}
       </p>
 
-      <div className="field">
-        <p className="label">Photo</p>
-        <PhotoInput
-          value={photo}
-          onChange={(next) => {
-            setPhoto(next);
-            reader.reset();
-            if (next) void reader.read(next, title).then((reading) => askModel(reading));
-          }}
-        />
-        {reader.state !== "idle" && (
-          <div className="ai-strip" data-state={reader.state}>
-            <span className="ai-dot" />
-            <span>
-              {reader.state === "reading" && "Reading the photo…"}
-              {reader.state === "done" && `Read by the vision model · ${reader.note}`}
-              {reader.state === "off" && reader.note}
-            </span>
-          </div>
-        )}
-        {role === "found" && (
-          <div className="pill-row" style={{ marginTop: 12 }}>
-            <span className="tiny" style={{ flexBasis: "100%", marginBottom: 2 }}>
-              No photo handy? Use a sample case
-            </span>
-            {SAMPLE_CASES.map((s) => (
-              <button key={s.key} className="chip" onClick={() => loadSample(s.key)} type="button">
-                {s.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="field">
-        <p className="label">One line</p>
-        <input
-          className="input"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder={role === "lost" ? "Black leather wallet" : "Black leather wallet, found"}
-        />
-      </div>
-
-      <div className="field">
-        <p className="label">Details</p>
-        <textarea
-          className="textarea"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Colour, marks, what was inside, anything that narrows it down."
-        />
-      </div>
-
-      <div className="field">
-        <p className="label">What is it</p>
-        <div className="chips">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className="chip"
-              data-on={category === c.id}
-              onClick={() => setCategory(c.id)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="field">
-        <p className="label">Where</p>
-        <div className="select-wrap">
-          <select className="select" value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
-            {PLACES.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="field">
-        <p className="label">When</p>
-        <input
-          className="input"
-          type="datetime-local"
-          value={when}
-          onChange={(e) => setWhen(e.target.value)}
-        />
-      </div>
-
-      {role === "found" && (
-        <>
-          <hr className="divider" />
-          <div className="section-head">
-            <p className="label">Owner-only questions</p>
-            {photo && (
-              <button type="button" className="linkish" onClick={() => void askModel(attrs)}>
-                Ask the model for three
-              </button>
+      <div className="form-split">
+        <div>
+          <div className="field">
+            <p className="label">Photo</p>
+            <PhotoInput
+              value={photo}
+              onChange={(next) => {
+                setPhoto(next);
+                reader.reset();
+                if (next) void reader.read(next, title).then((reading) => askModel(reading));
+              }}
+            />
+            {reader.state !== "idle" && (
+              <div className="ai-strip" data-state={reader.state}>
+                <span className="ai-dot" />
+                <span>
+                  {reader.state === "reading" && "Reading the photo…"}
+                  {reader.state === "done" && `Read by the vision model · ${reader.note}`}
+                  {reader.state === "off" && reader.note}
+                </span>
+              </div>
+            )}
+            {role === "found" && (
+              <div className="pill-row" style={{ marginTop: 12 }}>
+                <span className="tiny" style={{ flexBasis: "100%", marginBottom: 2 }}>
+                  No photo handy? Use a sample case
+                </span>
+                {SAMPLE_CASES.map((s) => (
+                  <button key={s.key} className="chip" onClick={() => loadSample(s.key)} type="button">
+                    {s.label}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
-          <p className="small" style={{ marginTop: -2, marginBottom: 14 }}>
-            Answer these from the item itself. They never appear on the case, and the claimant is never told
-            which answers were right.
-          </p>
-          {questions.map((q, i) => (
-            <div className="field" key={`${q}-${i}`}>
-              <p className="small q-label">
-                <span className="q-num">{i + 1}</span>
-                {q}
+
+          <div className="field">
+            <p className="label">One line</p>
+            <input
+              className="input"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={role === "lost" ? "Black leather wallet" : "Black leather wallet, found"}
+            />
+          </div>
+
+          <div className="field">
+            <p className="label">Details</p>
+            <textarea
+              className="textarea"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Colour, marks, what was inside, anything that narrows it down."
+            />
+          </div>
+        </div>
+
+        <div>
+          <div className="field">
+            <p className="label">What is it</p>
+            <div className="chips">
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="chip"
+                  data-on={category === c.id}
+                  onClick={() => setCategory(c.id)}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="field">
+            <p className="label">Where</p>
+            <div className="select-wrap">
+              <select className="select" value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
+                {PLACES.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="field">
+            <p className="label">When</p>
+            <input
+              className="input"
+              type="datetime-local"
+              value={when}
+              onChange={(e) => setWhen(e.target.value)}
+            />
+          </div>
+
+          {role === "found" && (
+            <>
+              <hr className="divider" />
+              <div className="section-head">
+                <p className="label">Owner-only questions</p>
+                {photo && (
+                  <button type="button" className="linkish" onClick={() => void askModel(attrs)}>
+                    Ask the model for three
+                  </button>
+                )}
+              </div>
+              <p className="small" style={{ marginTop: -2, marginBottom: 14 }}>
+                Answer these from the item itself. They never appear on the case, and the claimant is never
+                told which answers were right.
               </p>
+              {questions.map((q, i) => (
+                <div className="field" key={`${q}-${i}`}>
+                  <p className="small q-label">
+                    <span className="q-num">{i + 1}</span>
+                    {q}
+                  </p>
+                  <input
+                    className="input"
+                    value={answers[i] ?? ""}
+                    onChange={(e) => setAnswer(q, e.target.value)}
+                    placeholder="What only the owner would say"
+                  />
+                </div>
+              ))}
+            </>
+          )}
+
+          <hr className="divider" />
+          <div className="field">
+            <p className="label">Reach you at</p>
+            <div className="stack">
               <input
                 className="input"
-                value={answers[i] ?? ""}
-                onChange={(e) => setAnswer(q, e.target.value)}
-                placeholder="What only the owner would say"
+                value={name}
+                onChange={(e) => setTypedName(e.target.value)}
+                placeholder="Your name"
+              />
+              <input
+                className="input"
+                value={contact}
+                onChange={(e) => setTypedContact(e.target.value)}
+                placeholder="Phone or campus email"
               />
             </div>
-          ))}
-        </>
-      )}
+          </div>
 
-      <hr className="divider" />
-      <div className="field">
-        <p className="label">Reach you at</p>
-        <div className="stack">
-          <input
-            className="input"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-          />
-          <input
-            className="input"
-            value={contact}
-            onChange={(e) => setContact(e.target.value)}
-            placeholder="Phone or campus email"
-          />
+          {error && <p className="error-text">{error}</p>}
+
+          <button className="btn primary" onClick={submit} disabled={busy}>
+            {busy ? "Checking the board…" : role === "lost" ? "Report it lost" : "Log it found"}
+          </button>
+          <p className="note">In this demo the board lives on this device. Nothing is posted publicly.</p>
         </div>
       </div>
-
-      {error && <p className="error-text">{error}</p>}
-
-      <button className="btn primary" onClick={submit} disabled={busy}>
-        {busy ? "Checking the board…" : role === "lost" ? "Report it lost" : "Log it found"}
-      </button>
-      <p className="note">In this demo the board lives on this device. Nothing is posted publicly.</p>
     </>
   );
 }

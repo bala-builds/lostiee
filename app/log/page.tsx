@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import TopBar from "@/components/TopBar";
 import type { Attempt } from "@/lib/models";
 import { listAttempts, listItems } from "@/lib/repositories/board-repository";
 import { shortDate, timeAgo } from "@/lib/format";
@@ -26,7 +25,7 @@ export default function LogPage() {
 
   return (
     <>
-      <TopBar chip="Claim log" />
+      <p className="eyebrow">Claim log</p>
       <h1 className="h1 page-title">Every claim, on the record.</h1>
       <p className="lede">
         A refused claim is not an error. It is the proof that the item was never handed to the wrong person.

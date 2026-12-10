@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import localFont from "next/font/local";
 import "./globals.css";
-import Nav from "@/components/Nav";
+import Gate from "@/components/Gate";
 import Boot from "@/components/Boot";
 
 const serif = localFont({
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 
 /** Viewport settings, so the app renders at phone width without zoom-out. */
 export const viewport: Viewport = {
-  themeColor: "#f5f2ec",
+  themeColor: "#f5f2ea",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -44,8 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${serif.variable} ${sans.variable}`}>
       <body>
         <Boot />
-        <div className="shell">{children}</div>
-        <Nav />
+        <Gate>{children}</Gate>
       </body>
     </html>
   );
