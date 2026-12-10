@@ -8,7 +8,10 @@ import type { AiProvider, GenerateOptions, ModelPart, ModelResult } from "@/lib/
  * read from the server environment and never reaches the browser.
  */
 
-const MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+// Google retires pinned model ids for keys created after the retirement, so a
+// fresh key answers 404 for gemini-2.5-flash. The -latest aliases keep pointing
+// at the current flash-lite and flash builds.
+const MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-flash-latest"];
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 
 function hasKey(): boolean {
