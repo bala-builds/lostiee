@@ -43,6 +43,7 @@ export default function ScanPage() {
         Enter the code the owner shows you, or scan their code. This closes the case for both of you.
       </p>
 
+      <div className="narrow-panel">
       {done ? (
         <div className="card center">
           <p className="label">Case closed</p>
@@ -86,6 +87,7 @@ export default function ScanPage() {
           )}
         </>
       )}
+      </div>
     </>
   );
 }

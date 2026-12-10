@@ -2265,3 +2265,72 @@ img {
   font-size: 12px;
   margin-top: 2px;
 }
+
+/* ============================================================
+   Working screens: case, match, handover, verify
+   ============================================================ */
+.split {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+@media (min-width: 980px) {
+  .split {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    gap: 40px;
+  }
+  .split.even {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.split > div,
+.split > figure {
+  min-width: 0;
+}
+.case-photo img {
+  max-height: 470px;
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+.verify-col {
+  max-width: 700px;
+  margin: 0 auto;
+  display: grid;
+  align-content: start;
+}
+.chat-panel {
+  display: grid;
+  margin-top: 4px;
+}
+.chat-panel .chat {
+  background: var(--canvas-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px 18px;
+  margin: 0 0 12px;
+}
+.chat-panel .composer {
+  position: static;
+  background: none;
+  padding-top: 0;
+}
+.chat-panel > .card,
+.chat-panel > .btn {
+  margin-top: 4px;
+}
+@media (min-width: 900px) {
+  .chat-panel .chat {
+    padding: 24px 24px;
+  }
+}
+
+/* A single-field or confirmation screen: a readable column, not the full page. */
+.narrow-panel {
+  max-width: 560px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.narrow-panel .field {
+  margin-bottom: 0;
+}

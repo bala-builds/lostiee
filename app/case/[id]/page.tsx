@@ -5,9 +5,10 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/hooks/useSession";
 import type { Attempt, Item, Match } from "@/lib/models";
-import { getItem, listAttempts, listMatches } from "@/lib/repositories/board-repository";
+import { getItem, listAttempts, listClaims, listItems, listMatches } from "@/lib/repositories/board-repository";
 import { ownsItem, visiblePrivateFacts } from "@/lib/services/session/session";
 import { shortDate, timeAgo } from "@/lib/format";
+import { claimRecords, type ClaimRecord } from "@/lib/services/verification/records";
 import Photo from "@/components/Photo";
 
 export default function CasePage() {
@@ -16,6 +17,7 @@ export default function CasePage() {
   const [item, setItem] = useState<Item | null>(null);
   const [match, setMatch] = useState<Match | null>(null);
   const [tries, setTries] = useState<Attempt[]>([]);
+  const [records, setRecords] = useState<ClaimRecord[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -25,7 +27,9 @@ export default function CasePage() {
       const all = await listMatches();
       const m = all.find((x) => x.lostId === id || x.foundId === id);
       if (m) setMatch(m);
-      setTries((await listAttempts()).filter((a) => a.itemId === id));
+      const [attempts, claims, items] = await Promise.all([listAttempts(), listClaims(), listItems()]);
+      setTries(attempts.filter((a) => a.itemId === id));
+      setRecords(claimRecords(claims, items).filter((r) => r.itemId === id));
     })();
   }, [id]);
 
@@ -33,7 +37,6 @@ export default function CasePage() {
     return <p className="small mt24">Loading case…</p>;
   }
 
-  const refused = tries.filter((t) => t.outcome === "failed");
   const mine = ownsItem(session, item);
   const myFacts = visiblePrivateFacts(session, item);
 
@@ -142,37 +145,45 @@ export default function CasePage() {
               Claim log
             </p>
             <span className="tiny">
-              {tries.length ? `${tries.length} attempt${tries.length > 1 ? "s" : ""}` : "No attempts"}
+              {records.length ? `${records.length} attempt${records.length > 1 ? "s" : ""}` : "No attempts"}
             </span>
           </div>
-          {tries.length === 0 && (
+          {records.length === 0 && (
             <p className="small" style={{ margin: "8px 0 0" }}>
               Nobody has tried to claim this yet. Every attempt is recorded here, passed or refused.
             </p>
           )}
           <ul className="log-list">
-            {tries.map((t) => (
-              <li key={t.id} data-outcome={t.outcome}>
-                <div className="log-top">
-                  <span className={`log-tag ${t.outcome}`}>
-                    {t.outcome === "failed" ? "Refused" : "Passed"}
-                  </span>
-                  <span className="tiny">{timeAgo(t.at)}</span>
-                </div>
-                <p className="small" style={{ margin: "4px 0 0" }}>
-                  {t.correctCount ?? 0} of 3 owner questions matched.
-                </p>
-                {t.wrongQuestions && t.wrongQuestions.length > 0 && (
-                  <ul className="wrong-list">
-                    {t.wrongQuestions.map((q) => (
-                      <li key={q}>{q}</li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
+            {records.map((r) => {
+              const own = tries.find((t) => t.at === r.at);
+              return (
+                <li key={r.id} data-outcome={r.outcome}>
+                  <div className="log-top">
+                    <span className={`log-tag ${r.outcome}`}>
+                      {r.outcome === "failed" ? "Refused" : "Passed"}
+                    </span>
+                    <span className="tiny">{timeAgo(r.at)}</span>
+                  </div>
+                  <p className="small" style={{ margin: "4px 0 0" }}>
+                    {r.correctCount} of 3 owner questions matched.
+                  </p>
+                  {r.code && (
+                    <p className="tiny mono" style={{ margin: "2px 0 0" }}>
+                      code {r.code}
+                    </p>
+                  )}
+                  {own?.wrongQuestions && own.wrongQuestions.length > 0 && (
+                    <ul className="wrong-list">
+                      {own.wrongQuestions.map((q) => (
+                        <li key={q}>{q}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
           </ul>
-          {refused.length > 0 && (
+          {records.some((r) => r.outcome === "failed") && (
             <p className="note" style={{ borderColor: "var(--warn)" }}>
               This item is closed to any device that has failed twice. The desk takes over with proof of
               ownership.
