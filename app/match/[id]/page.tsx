@@ -1,0 +1,105 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import TopBar from "@/components/TopBar";
+import ScoreRing from "@/components/ScoreRing";
+import type { Item, Match } from "@/lib/types";
+import { getItem, getMatch } from "@/lib/store/db";
+
+export default function MatchPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const [match, setMatch] = useState<Match | null>(null);
+  const [lost, setLost] = useState<Item | null>(null);
+  const [found, setFound] = useState<Item | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const m = await getMatch(id);
+      if (!m) return;
+      setMatch(m);
+      setLost((await getItem(m.lostId)) ?? null);
+      setFound((await getItem(m.foundId)) ?? null);
+    })();
+  }, [id]);
+
+  if (!match || !lost || !found) {
+    return (
+      <>
+        <TopBar />
+        <p className="small mt24">Loading match…</p>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <TopBar />
+      <Link href="/cases" className="back">
+        ← The board
+      </Link>
+
+      <h1 className="h1" style={{ fontSize: 32, marginTop: 10 }}>
+        This looks like yours.
+      </h1>
+      <p className="lede">
+        One number, built from the photo, the words and how close the two reports are in place and
+        time.
+      </p>
+
+      <div className="card">
+        <div className="score-hero">
+          <ScoreRing value={match.score.total} />
+          <div>
+            <p className="label" style={{ marginBottom: 4 }}>
+              Match confidence
+            </p>
+            <p className="h3" style={{ marginBottom: 2 }}>
+              {lost.title}
+            </p>
+            <p className="tiny">{lost.ref}</p>
+          </div>
+        </div>
+
+        <ul className="evidence">
+          {match.score.evidence.map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+        </ul>
+
+        <div className="pair">
+          <figure>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={lost.photo} alt="" />
+            <figcaption>Reported lost</figcaption>
+          </figure>
+          <figure>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={found.photo} alt="" />
+            <figcaption>Found</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div className="card">
+        <p className="label">Before handover</p>
+        <p style={{ margin: 0, fontSize: 14 }}>
+          Three questions, drawn from details the finder recorded but never published. Two correct
+          answers and a claim code is issued.
+        </p>
+        <button
+          className="btn primary mt16"
+          onClick={() => router.push(`/verify/${match.id}`)}
+        >
+          Prove it is mine
+        </button>
+        <p className="note">
+          The claimant is not told which answers were right. Failed attempts are logged against the
+          device, and a second failure closes the case to that device.
+        </p>
+      </div>
+    </>
+  );
+}

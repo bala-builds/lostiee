@@ -1,0 +1,61 @@
+import type { Category } from "@/lib/types";
+
+/**
+ * Owner-only questions. Each one asks for something a stranger holding the
+ * item could not know from the outside, and none of them hints at the answer
+ * the finder recorded.
+ */
+const BANK: Record<Category, string[]> = {
+  wallet: [
+    "What colour is the inside lining?",
+    "What is in the front pocket right now?",
+    "Is there a scratch, mark or engraving anywhere? Where?",
+  ],
+  phone: [
+    "What is on the lock screen wallpaper?",
+    "What colour is the case or back panel?",
+    "Name one app on the bottom row of the home screen.",
+  ],
+  "id-card": [
+    "Whose name is printed on the card?",
+    "What are the last three characters of the ID number?",
+    "What is attached to the card, if anything?",
+  ],
+  bag: [
+    "What is in the front pocket?",
+    "Is there a tag, pin or keychain on it?",
+    "What colour is the inner lining?",
+  ],
+  bottle: [
+    "What is written or stuck on it?",
+    "Is the cap attached to the body or separate?",
+    "Any dent or scratch, and where?",
+  ],
+  earbuds: [
+    "What colour is the case?",
+    "Is there a scratch or sticker on the case?",
+    "What is printed on the case, and where?",
+  ],
+  keys: [
+    "How many keys are on the ring?",
+    "Is there a keychain, and what is it?",
+    "What is written on any of the keys?",
+  ],
+  book: [
+    "What is the title on the cover?",
+    "Is your name written inside, and on which page?",
+    "What is on the last page?",
+  ],
+  other: [
+    "Describe one mark that would not show in a normal photo.",
+    "What was inside it or attached to it?",
+    "What is written on it, if anything?",
+  ],
+};
+
+export function questionsFor(category: Category): string[] {
+  return BANK[category] ?? BANK.other;
+}
+
+export const VERIFIER_QUESTIONS = 3;
+export const PASS_MARK = 2;
