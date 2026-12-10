@@ -12,6 +12,11 @@ export const MATCH_THRESHOLD = 0.62;
  * number, never shown apart, because a split score invites the reader to
  * cherry-pick the flattering one.
  */
+/** a wallet, an electronics item. Keeps the evidence line reading like English. */
+function article(word: string): string {
+  return /^[aeiou]/i.test(word) ? "an" : "a";
+}
+
 export function scorePair(lost: Item, found: Item, corpus: string[]): MatchScore {
   const img = imageSimilarity(lost.signature, found.signature);
 
@@ -49,7 +54,11 @@ export function scorePair(lost: Item, found: Item, corpus: string[]): MatchScore
 
   const evidence: string[] = [];
   if (lost.category === found.category) {
-    evidence.push(`Both logged as a ${lost.category.replace("-", " ")}`);
+    const kind = lost.category.replace("-", " ");
+    // "other" is a bucket, not a kind, and it would read as "a other".
+    evidence.push(
+      kind === "other" ? "Both logged as the same kind of thing" : `Both logged as ${article(kind)} ${kind}`
+    );
   }
   const shared = sharedTokens(`${lost.title} ${lost.description}`, `${found.title} ${found.description}`);
   if (shared.length) evidence.push(`Descriptions overlap on ${shared.slice(0, 3).join(", ")}`);

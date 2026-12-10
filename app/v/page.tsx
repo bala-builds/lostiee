@@ -7,7 +7,7 @@ export const metadata = { title: "Fifty working demos · Trace" };
 /** The index of every demo, built from the registry rather than two hand-written lists. */
 export default function Hub() {
   return (
-    <main className="vhub">
+    <main className="vhub in-shell">
       <h1>Fifty working demos</h1>
       <p className="vblurb">Each one runs on its own, with its own data and its own vocabulary.</p>
       {variantFamilies().map((family) => (

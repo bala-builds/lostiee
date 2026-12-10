@@ -16,7 +16,9 @@ import { useSession } from "@/hooks/useSession";
 export default function Gate({ children }: { children: ReactNode }) {
   const { session, ready, signIn } = useSession();
   const path = usePathname() || "/";
-  const demo = path === "/v" || path.startsWith("/v/");
+  // The individual demos are standalone, but the gallery that lists them is
+  // part of the app, so it keeps the shared header and footer.
+  const demo = path.startsWith("/v/");
   const focused = path.startsWith("/verify");
 
   if (!ready) return <div className="shell" aria-busy="true" />;
