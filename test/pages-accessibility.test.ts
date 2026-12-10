@@ -64,7 +64,14 @@ test("every screen carries a first-level heading", () => {
     "app/verify/[matchId]/page.tsx",
   ];
   for (const file of screens) {
-    assert.match(readFileSync(file, "utf8"), /<h1/, `${file} needs a heading`);
+    const src = readFileSync(file, "utf8");
+    // A screen either writes its own h1 or opens on the shared banner, which
+    // renders one, so the guarantee holds either way.
+    const heading = /<h1/.test(src) || /<PageBanner/.test(src);
+    assert.ok(heading, `${file} needs a heading`);
+    if (/<PageBanner/.test(src)) {
+      assert.match(readFileSync("components/PageBanner.tsx", "utf8"), /<h1/, "PageBanner needs an h1");
+    }
   }
 });
 
