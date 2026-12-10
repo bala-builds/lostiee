@@ -3,7 +3,8 @@
 A campus lost and found that does the part everyone skips: proving an item belongs to the
 person claiming it, before anything changes hands.
 
-Built for the **Lost & Found Detective** brief (Campus Life, Automation, Image Intelligence,
+Built by **Balamanikanta Tirunagaram** for **PromptWars x NIAT CDU**, on the
+**Lost & Found Detective** problem statement (Campus Life, Automation, Image Intelligence,
 Multi-Agent Collaboration). Next.js 15 on Vercel, no install for the person using it, no paid
 services.
 
