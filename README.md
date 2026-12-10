@@ -30,6 +30,14 @@ services.
 6. **Watchlist.** A lost report with no match today stays open. When a later found post
    matches it, the owner gets a notice.
 
+## Try it in sixty seconds
+
+1. Open the board and pick a found item.
+2. Tap *Prove it is mine* and answer the three questions from memory.
+3. Get two right and a claim code is issued; get one wrong and the attempt shows up on the
+   finder's claim log instead, which is the point of the product.
+4. Open *Claims* to see refusals as the finder sees them.
+
 ## Run it
 
 ```bash
