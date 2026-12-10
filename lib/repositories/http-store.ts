@@ -1,5 +1,6 @@
 import type { Attempt, Claim, Item, Match, WatchNotice } from "@/lib/models";
 import { SESSION_KEY, parseSession } from "@/lib/services/session/session";
+import { deviceId } from "@/lib/format";
 import type { BoardStore } from "@/lib/repositories/store";
 
 /**
@@ -53,7 +54,7 @@ export const httpStore: BoardStore = {
   listClaims: () => call<Claim[]>("claims"),
 
   putAttempt: (attempt: Attempt) => post<void>("attempts", attempt),
-  listAttempts: () => call<Attempt[]>("attempts"),
+  listAttempts: () => call<Attempt[]>(`attempts?device=${encodeURIComponent(deviceId())}`),
 
   putNotice: (notice: WatchNotice) => post<void>("notices", notice),
   listNotices: () => call<WatchNotice[]>("notices"),

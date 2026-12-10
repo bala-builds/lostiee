@@ -53,9 +53,17 @@ export async function readBoard(req: Request, path: string[]) {
     return id ? ((await store.getMatch(id)) ?? null) : store.listMatches();
   }
   if (head === "claims") {
-    return id ? ((await store.getClaim(id)) ?? null) : store.listClaims();
+    if (id) return (await store.getClaim(id)) ?? null;
+    // The claim log is public: who tried, what they scored, whether it passed.
+    // What they typed stays between the claimant and the server.
+    const rows = await store.listClaims();
+    return rows.map((claim) => ({ ...claim, answers: [] }));
   }
-  if (head === "attempts") return store.listAttempts();
+  if (head === "attempts") {
+    const device = new URL(req.url).searchParams.get("device");
+    const rows = await store.listAttempts();
+    return device ? rows.filter((row) => row.deviceId === device) : rows;
+  }
   if (head === "notices") return store.listNotices();
   if (head === "meta") return id ? ((await store.getMeta(id)) ?? null) : null;
   throw new BadRequest("unknown-path", 404);
