@@ -1,0 +1,20 @@
+import puppeteer from 'puppeteer-core';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', userDataDir: '/tmp/trace-profile2', args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const page = await browser.newPage();
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.goto('http://localhost:3000/cases', { waitUntil: 'networkidle0' });
+await sleep(1500);
+await page.evaluate(() => [...document.querySelectorAll('a.case')].find(a => a.textContent.includes('70%'))?.click());
+await page.waitForFunction(() => location.pathname.startsWith('/match/'), { timeout: 10000 });
+await sleep(1200);
+await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+await sleep(700);
+await page.screenshot({ path: '/downloads/shots/b1-match-bottom.png' });
+const overlap = await page.evaluate(() => {
+  const nav = document.querySelector('.nav-inner')?.getBoundingClientRect();
+  const btn = [...document.querySelectorAll('button.btn.primary')].pop()?.getBoundingClientRect();
+  return { navTop: nav?.top, btnBottom: btn?.bottom, clear: btn && nav ? btn.bottom < nav.top : null };
+});
+console.log('MATCH OVERLAP', JSON.stringify(overlap));
+await browser.close();

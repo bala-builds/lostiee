@@ -39,7 +39,7 @@ button { font: inherit; color: inherit; }
 .shell {
   max-width: 520px;
   margin: 0 auto;
-  padding: 0 20px 120px;
+  padding: 0 20px calc(140px + env(safe-area-inset-bottom));
   min-height: 100dvh;
 }
 

@@ -29,7 +29,7 @@ Intelligence · Multi-Agent Collaboration). Web/PWA, no install, no paid service
 
 1. Home → **I found something**.
 2. Under the photo, tap **Wallet at the library**. That fills a real found report.
-3. **Log it found** → a 90% match with the wallet reported lost at the library.
+3. **Log it found** → a 70% match with the wallet reported lost at the library.
 4. **Prove it is mine** → three questions. Answer them (try one wrong) → claim code.
 5. **Arrange the handover** → pick a slot → **Finder: confirm this handover** → enter the
    code → case closed.

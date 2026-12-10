@@ -31,7 +31,9 @@ export function scorePair(lost: Item, found: Item, corpus: string[]): MatchScore
   const hours = (new Date(found.occurredAt).getTime() - new Date(lost.occurredAt).getTime()) / 36e5;
   const spacetime = 0.58 * distanceScore(meters) + 0.42 * timeScore(hours);
 
-  let total = 0.44 * img + 0.24 * text + 0.32 * spacetime;
+  // Two different photos of the same object rarely hash alike, so the photo
+  // carries less than the words and the place/time story.
+  let total = 0.32 * img + 0.30 * text + 0.38 * spacetime;
   if (lost.category !== found.category) total *= 0.55;
   // a found item that predates the loss is a weak story
   if (hours < -2) total *= 0.7;
