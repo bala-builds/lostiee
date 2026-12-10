@@ -69,6 +69,28 @@ demo behaves the same offline and cannot silently fall back to a hardcoded numbe
 - Seeded sample photos are Wikimedia Commons files used as demo data.
 - The campus places are a fixed list with real coordinates around one campus, not a live map.
 
+## The model layer (Gemini, free tier)
+
+Three model calls sit behind `/api/*` routes, so the key stays on the server and never reaches the
+browser or the repo. Each one falls back to the local logic when `GEMINI_API_KEY` is missing.
+
+- **Vision** (`/api/vision`) reads a posted photo: category, colour, brand, visible marks, plus a
+  one-line title and description. The reading is stored on the report and becomes a fourth signal in
+  the match score, alongside the perceptual hash, the words and place/time.
+- **Questions** (`/api/questions`) writes the three owner-only questions for that specific item
+  instead of using a fixed bank, so a claimant cannot guess them from the listing.
+- **Agents** (`/api/agents`) runs the Lost agent (owner's report only), the Found agent (holds the
+  private answers, describes what it is holding back without printing it) and the Verifier (decides
+  what must be checked). The match page shows the three readings as they come back.
+
+## The claim log and the watchlist
+
+- **Claim log** (`/log`) is a first-class screen. A refused claim records the time, how many of the
+  three questions matched and which ones were wrong, and the finder can see on the case that someone
+  tried and was blocked. A device that fails twice on one item is closed out of it.
+- **Watchlist.** A lost report with no match stays open. When a later find matches it, the owner gets
+  a match notice on the home screen and the pair appears on the board.
+
 ## Run it
 
 ```bash

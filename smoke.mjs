@@ -1,0 +1,17 @@
+import puppeteer from 'puppeteer-core';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', userDataDir: '/tmp/trace-smoke', args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const p = await b.newPage();
+const errs = [];
+p.on('pageerror', e => errs.push(e.message));
+p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await p.goto('https://trace-lostfound.vercel.app/', { waitUntil: 'networkidle0' });
+await sleep(2000);
+const t = await p.evaluate(() => document.body.innerText.replace(/\n+/g, ' | '));
+console.log('HOME', t.slice(0, 220));
+await p.goto('https://trace-lostfound.vercel.app/cases', { waitUntil: 'networkidle0' });
+await sleep(1500);
+console.log('CASES', (await p.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | ').slice(0, 260));
+console.log('ERRS', JSON.stringify(errs.slice(0, 5)));
+await b.close();

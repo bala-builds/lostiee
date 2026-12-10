@@ -9,6 +9,9 @@ export type Category =
   | "earbuds"
   | "keys"
   | "book"
+  | "charger"
+  | "calculator"
+  | "spectacles"
   | "other";
 
 export const CATEGORIES: { id: Category; label: string }[] = [
@@ -20,6 +23,9 @@ export const CATEGORIES: { id: Category; label: string }[] = [
   { id: "earbuds", label: "Earbuds" },
   { id: "keys", label: "Keys" },
   { id: "book", label: "Book" },
+  { id: "charger", label: "Charger" },
+  { id: "calculator", label: "Calculator" },
+  { id: "spectacles", label: "Spectacles" },
   { id: "other", label: "Something else" },
 ];
 
@@ -45,6 +51,15 @@ export interface ImageSignature {
   brightness: number;
 }
 
+/** What the vision model read off the photo, when a key is configured. */
+export interface ItemAttrs {
+  category: string;
+  colour: string;
+  brand: string;
+  marks: string[];
+  source: "model" | "manual";
+}
+
 export interface PrivateFact {
   question: string;
   answer: string;
@@ -67,6 +82,7 @@ export interface Item {
   contactName: string;
   contactHandle: string;
   privateFacts: PrivateFact[];
+  attrs?: ItemAttrs;
   status: "open" | "matched" | "claimed" | "returned";
   createdAt: string;
   seeded?: boolean;
@@ -77,6 +93,8 @@ export interface MatchScore {
   image: number;
   text: number;
   spacetime: number;
+  /** Present only when both reports were read by the vision model. */
+  vision?: number;
   evidence: string[];
   blocked: boolean;
 }
@@ -114,7 +132,23 @@ export interface Claim {
 export interface Attempt {
   id: string;
   itemId: string;
+  itemTitle?: string;
   deviceId: string;
   at: string;
   outcome: "passed" | "failed";
+  /** Which of the owner questions this attempt got wrong, in the order asked. */
+  wrongQuestions?: string[];
+  correctCount?: number;
+}
+
+/** A lost report on the watchlist that a later find matched. */
+export interface WatchNotice {
+  id: string;
+  lostId: string;
+  foundId: string;
+  matchId: string;
+  lostTitle: string;
+  foundTitle: string;
+  at: string;
+  read: boolean;
 }

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import TopBar from "@/components/TopBar";
 import ScoreRing from "@/components/ScoreRing";
 import Steps from "@/components/Steps";
+import AgentTrace from "@/components/AgentTrace";
 import type { Item, Match } from "@/lib/types";
 import { getItem, getMatch } from "@/lib/store/db";
 
@@ -43,31 +44,36 @@ export default function MatchPage() {
       </Link>
 
       <Steps current={1} />
-      <h1 className="h1" style={{ fontSize: 32, marginTop: 6 }}>
-        This looks like yours.
-      </h1>
+      <h1 className="h1 page-title">This looks like yours.</h1>
       <p className="lede">
-        One number, built from the photo, the words and how close the two reports are in place and
+        One number, built from the photo, the words, and how close the two reports are in place and
         time.
       </p>
 
       <div className="card">
         <div className="score-hero">
-          <ScoreRing value={match.score.total} />
-          <div>
-            <p className="label" style={{ marginBottom: 4 }}>
+          <ScoreRing value={match.score.total} size={108} />
+          <div className="score-copy">
+            <p className="label" style={{ marginBottom: 6 }}>
               Match confidence
             </p>
-            <p className="h3" style={{ marginBottom: 2 }}>
+            <p className="h3" style={{ marginBottom: 4 }}>
               {lost.title}
             </p>
-            <p className="tiny">{lost.ref}</p>
+            <p className="tiny mono">{lost.ref}</p>
           </div>
         </div>
 
         <ul className="evidence">
           {match.score.evidence.map((e) => (
-            <li key={e}>{e}</li>
+            <li key={e}>
+              <span className="tick" aria-hidden="true">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                  <path d="M4 12.5l5 5L20 6.5" />
+                </svg>
+              </span>
+              {e}
+            </li>
           ))}
         </ul>
 
@@ -75,26 +81,35 @@ export default function MatchPage() {
           <figure>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={lost.photo} alt="" />
-            <figcaption>Reported lost</figcaption>
+            <figcaption>
+              <span className="pair-tag">Lost</span>
+              {lost.placeLabel}
+            </figcaption>
           </figure>
           <figure>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={found.photo} alt="" />
-            <figcaption>Found</figcaption>
+            <figcaption>
+              <span className="pair-tag found">Found</span>
+              {found.placeLabel}
+            </figcaption>
           </figure>
         </div>
       </div>
 
+      <AgentTrace
+        lost={lost}
+        found={found}
+        score={{ total: match.score.total, evidence: match.score.evidence }}
+      />
+
       <div className="card">
         <p className="label">Before handover</p>
-        <p style={{ margin: 0, fontSize: 14 }}>
+        <p className="body-text" style={{ marginTop: 0 }}>
           Three questions, drawn from details the finder recorded but never published. Two correct
           answers and a claim code is issued.
         </p>
-        <button
-          className="btn primary mt16"
-          onClick={() => router.push(`/verify/${match.id}`)}
-        >
+        <button className="btn primary mt16" onClick={() => router.push(`/verify/${match.id}`)}>
           Prove it is mine
         </button>
         <p className="note">

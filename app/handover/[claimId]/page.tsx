@@ -54,25 +54,28 @@ export default function HandoverPage() {
         ← The board
       </Link>
       <Steps current={3} />
-      <h1 className="h1" style={{ fontSize: 30, marginTop: 6 }}>
-        Claim issued
-      </h1>
+      <h1 className="h1 page-title">Claim issued</h1>
       <p className="lede">
         {claim.correctCount} of 3 answers matched. Show this code at the desk; the finder scans it to
         close the case.
       </p>
 
-      <div className="card code-card">
-        <p className="label">Claim code</p>
-        <p className="claim-code">{claim.code}</p>
-        <p className="tiny">{item?.ref} · {item?.placeLabel}</p>
+      <div className="ticket">
+        <div className="ticket-top">
+          <p className="label">Claim code</p>
+          <p className="claim-code">{claim.code}</p>
+          <p className="tiny">
+            {item?.ref} · {item?.placeLabel}
+          </p>
+        </div>
+        <div className="ticket-tear" aria-hidden="true" />
         {qr && (
           <div className="qr-wrap">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qr} alt="handover code" />
           </div>
         )}
-        <p className="tiny" style={{ marginTop: 10 }}>
+        <p className="tiny" style={{ marginTop: 12 }}>
           The finder scans this to confirm the handover. No personal details travel with it.
         </p>
       </div>
@@ -83,16 +86,16 @@ export default function HandoverPage() {
           {SLOTS.map((s) => (
             <button
               key={s}
-              className="chip"
+              className="slot"
               data-on={claim.slot === s}
               onClick={() => pickSlot(s)}
-              style={{ textAlign: "left", padding: "12px 14px", fontSize: 14 }}
             >
-              {s}
+              <span>{s}</span>
+              <span className="slot-mark" aria-hidden="true" />
             </button>
           ))}
         </div>
-        <p className="note">Lost and found desk, ground floor of the library block.</p>
+        <p className="note">Lost and found desk, ground floor of the Central Library.</p>
       </div>
 
       <Link className="btn mt16" href="/scan">

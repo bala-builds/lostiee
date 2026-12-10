@@ -107,9 +107,12 @@ export default function VerifyPage() {
     await putAttempt({
       id: uid("at_"),
       itemId: f.id,
+      itemTitle: f.title,
       deviceId: claim.deviceId,
       at: claim.createdAt,
       outcome: passed ? "passed" : "failed",
+      correctCount,
+      wrongQuestions: answers.current.filter((a) => !a.correct).map((a) => a.question),
     });
     if (passed) {
       await putItem({ ...f, status: "claimed" });
@@ -202,7 +205,10 @@ export default function VerifyPage() {
                 One more failed attempt closes this case to this device. Bring proof of ownership to
                 the desk instead.
               </p>
-              <Link className="btn mt16" href="/cases">
+              <Link className="btn mt16" href={`/case/${found.current?.id ?? ""}`}>
+                See the attempt on the case
+              </Link>
+              <Link className="btn ghost mt16" href="/cases">
                 Back to the board
               </Link>
             </>

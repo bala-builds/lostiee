@@ -31,9 +31,16 @@ export function scorePair(lost: Item, found: Item, corpus: string[]): MatchScore
   const hours = (new Date(found.occurredAt).getTime() - new Date(lost.occurredAt).getTime()) / 36e5;
   const spacetime = 0.58 * distanceScore(meters) + 0.42 * timeScore(hours);
 
+  // What the photo reader saw, when it ran: the same colour, the same brand,
+  // the same marks. This is a fourth real signal, not a restatement of the hash.
+  const vision = attrSimilarity(lost, found);
+
   // Two different photos of the same object rarely hash alike, so the photo
   // carries less than the words and the place/time story.
-  let total = 0.32 * img + 0.30 * text + 0.38 * spacetime;
+  let total =
+    vision === null
+      ? 0.32 * img + 0.3 * text + 0.38 * spacetime
+      : 0.26 * img + 0.24 * text + 0.32 * spacetime + 0.18 * vision;
   if (lost.category !== found.category) total *= 0.55;
   // a found item that predates the loss is a weak story
   if (hours < -2) total *= 0.7;
@@ -51,12 +58,16 @@ export function scorePair(lost: Item, found: Item, corpus: string[]): MatchScore
     evidence.push(`Found ${humanGap(hours)} before it was reported lost`);
   }
   if (img > 0.55) evidence.push("Photo fingerprints line up");
+  if (vision !== null && vision >= 0.5) {
+    evidence.push(`The photo reader saw the same ${attrWords(lost, found)}`);
+  }
 
   return {
     total: Math.max(0, Math.min(1, total)),
     image: img,
     text,
     spacetime,
+    vision: vision ?? undefined,
     evidence,
     blocked: false,
   };
@@ -66,4 +77,52 @@ export function rankMatches(lost: Item, foundItems: Item[], corpus: string[]) {
   return foundItems
     .map((f) => ({ found: f, score: scorePair(lost, f, corpus) }))
     .sort((a, b) => b.score.total - a.score.total);
+}
+
+
+/** 0 to 1 when both reports carry a photo reading, null when either does not. */
+function attrSimilarity(lost: Item, found: Item): number | null {
+  const a = lost.attrs;
+  const b = found.attrs;
+  if (!a || !b) return null;
+
+  const colour = a.colour && b.colour ? (colourKey(a.colour) === colourKey(b.colour) ? 1 : 0) : 0;
+  const brand =
+    a.brand && b.brand ? (a.brand.toLowerCase().trim() === b.brand.toLowerCase().trim() ? 1 : 0) : 0;
+
+  const wa = new Set(
+    [...a.marks, a.colour, a.brand].join(" ").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2)
+  );
+  const wb = new Set(
+    [...b.marks, b.colour, b.brand].join(" ").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2)
+  );
+  let shared = 0;
+  wa.forEach((w) => {
+    if (wb.has(w)) shared += 1;
+  });
+  const marks = wa.size && wb.size ? shared / Math.min(wa.size, wb.size) : 0;
+
+  return Math.max(0, Math.min(1, 0.45 * colour + 0.25 * brand + 0.3 * marks));
+}
+
+const COLOUR_WORDS: Record<string, string> = {
+  black: "black", dark: "black", grey: "grey", gray: "grey", silver: "grey",
+  white: "white", cream: "white", off: "white", blue: "blue", navy: "blue",
+  red: "red", maroon: "red", green: "green", yellow: "yellow", brown: "brown",
+  tan: "brown", pink: "pink", purple: "purple", orange: "orange",
+};
+
+function colourKey(word: string): string {
+  const parts = word.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  for (const p of parts) if (COLOUR_WORDS[p]) return COLOUR_WORDS[p];
+  return parts[0] ?? "";
+}
+
+function attrWords(lost: Item, found: Item): string {
+  const a = lost.attrs;
+  const b = found.attrs;
+  if (!a || !b) return "details";
+  if (a.colour && b.colour && colourKey(a.colour) === colourKey(b.colour)) return `${a.colour} colour`;
+  if (a.brand && b.brand && a.brand.toLowerCase() === b.brand.toLowerCase()) return "brand";
+  return "marks";
 }

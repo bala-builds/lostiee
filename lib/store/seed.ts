@@ -1,19 +1,16 @@
 import type { Item } from "@/lib/types";
 import { computeSignature } from "@/lib/matching/image";
 import { placeById } from "@/lib/places";
-import { getMeta, listItems, putItem, putMatch, setMeta } from "./db";
+import { getMeta, listItems, listMatches, putItem, putMatch, setMeta, deleteItem, deleteMatch } from "./db";
 import { scorePair, MATCH_THRESHOLD } from "@/lib/matching/score";
 import { uid } from "@/lib/format";
 
 const HOUR = 36e5;
 const now = () => Date.now();
+const SEED_VERSION = "niat-1";
 
 function iso(hoursAgo: number) {
   return new Date(now() - hoursAgo * HOUR).toISOString();
-}
-
-async function signatureOf(url: string) {
-  return computeSignature(url);
 }
 
 interface SeedSpec {
@@ -30,13 +27,17 @@ interface SeedSpec {
   facts: [string, string][];
 }
 
+/**
+ * The demo board. Names, places and the things students actually lose at NIAT:
+ * an ID card in a lanyard, earbuds, a bottle, keys, an umbrella in monsoon.
+ */
 const SPECS: SeedSpec[] = [
   {
     ref: "LF-0101",
     role: "lost",
-    title: "Black leather wallet",
+    title: "Black leather wallet, NIAT ID inside",
     description:
-      "Black leather wallet, quite worn at the fold, notes and a couple of cards inside. Last used in the library reading room.",
+      "Black leather wallet, worn at the fold, my NIAT ID and two cards inside. Last used at a table in the Central Library reading room.",
     category: "wallet",
     placeId: "library",
     hoursAgo: 16,
@@ -48,9 +49,9 @@ const SPECS: SeedSpec[] = [
   {
     ref: "LF-0102",
     role: "lost",
-    title: "White earbuds case",
+    title: "boAt earbuds case, white",
     description:
-      "White wireless earbuds in the case, small scuff on the lid. Left behind after a match at the sports complex.",
+      "White boAt earbuds case, both buds inside, small scuff on the lid. Left on a bench after badminton at the Sports Complex.",
     category: "earbuds",
     placeId: "sports",
     hoursAgo: 20,
@@ -62,11 +63,11 @@ const SPECS: SeedSpec[] = [
   {
     ref: "LF-0103",
     role: "lost",
-    title: "Blue patterned umbrella",
+    title: "Blue folding umbrella",
     description:
-      "Folding umbrella with blue and red raindrop print, black handle and a wrist strap. Left near the bus bay.",
+      "Folding umbrella with a blue and red raindrop print, black handle, wrist strap still on. Left on a cafeteria table when the rain started.",
     category: "other",
-    placeId: "busbay",
+    placeId: "cafeteria",
     hoursAgo: 30,
     photo: "/samples/umbrella-lost.jpg",
     contactName: "Sneha Reddy",
@@ -78,7 +79,7 @@ const SPECS: SeedSpec[] = [
     role: "lost",
     title: "Bunch of keys with a red Swiss knife",
     description:
-      "Around eight keys on two rings, with a red Swiss Army knife attached. Bike key has a black head.",
+      "Around eight keys on two rings with a red Swiss Army knife attached. Bike key has a black head. Lost between the parking and the gate.",
     category: "keys",
     placeId: "parking",
     hoursAgo: 9,
@@ -89,32 +90,56 @@ const SPECS: SeedSpec[] = [
   },
   {
     ref: "LF-0105",
-    role: "found",
-    title: "Folding umbrella, blue print",
+    role: "lost",
+    title: "Milton bottle, red cap",
     description:
-      "Found a folding umbrella with a blue and red raindrop pattern near the canteen steps. Handle is black, strap still attached.",
+      "Steel Milton water bottle, red cap, a dent on the base from last week. Left on a table at the back of the cafeteria.",
+    category: "bottle",
+    placeId: "cafeteria",
+    hoursAgo: 26,
+    photo: "/samples/bottle-lost.jpg",
+    contactName: "Harsha Vardhan",
+    contactHandle: "+91 90000 55447",
+    facts: [],
+  },
+  {
+    ref: "LF-0106",
+    role: "found",
+    title: "Folding umbrella, blue raindrop print",
+    description:
+      "Found a folding umbrella with a blue and red raindrop pattern on the cafeteria steps. Black handle, strap still attached.",
     category: "other",
-    placeId: "canteen",
+    placeId: "cafeteria",
     hoursAgo: 6,
     photo: "/samples/umbrella-found.jpg",
     contactName: "Kiran Kumar",
     contactHandle: "+91 90000 66778",
     facts: [
       ["What colour is the inside lining?", "dark blue with thin white stripes"],
-      ["What is in the front pocket right now?", "nothing, it has no pocket, there is a small fabric loop inside"],
-      ["Is there a scratch, mark or engraving anywhere? Where?", "a small tear on the sleeve near the handle end"],
+      ["What is tucked into the strap loop?", "nothing, but there is a small fabric loop inside near the tip"],
+      ["Is there a tear, mark or name anywhere? Where?", "a small tear on the sleeve near the handle end"],
     ],
   },
 ];
 
 export async function seedIfEmpty(): Promise<void> {
-  const seeded = await getMeta("seeded");
-  if (seeded) return;
+  const version = await getMeta("seedVersion");
   const existing = await listItems();
+
+  if (version === SEED_VERSION && existing.length > 0) return;
+
+  // A newer demo board: drop the previously seeded cases (never the user's own)
+  // and rebuild, so an already-open phone picks up the new campus texture.
   if (existing.length > 0) {
-    await setMeta("seeded", "yes");
-    return;
+    const seededIds = new Set(existing.filter((i) => i.seeded).map((i) => i.id));
+    if (seededIds.size) {
+      for (const m of await listMatches()) {
+        if (seededIds.has(m.lostId) || seededIds.has(m.foundId)) await deleteMatch(m.id);
+      }
+      for (const id of seededIds) await deleteItem(id);
+    }
   }
+
   for (const spec of SPECS) {
     const place = placeById(spec.placeId);
     const item: Item = {
@@ -130,7 +155,7 @@ export async function seedIfEmpty(): Promise<void> {
       lng: place.lng,
       occurredAt: iso(spec.hoursAgo),
       photo: spec.photo,
-      signature: await signatureOf(spec.photo),
+      signature: await computeSignature(spec.photo),
       contactName: spec.contactName,
       contactHandle: spec.contactHandle,
       privateFacts: spec.facts.map(([question, answer]) => ({ question, answer })),
@@ -140,7 +165,8 @@ export async function seedIfEmpty(): Promise<void> {
     };
     await putItem(item);
   }
-  // score the seeded board once, so the board opens with a live match rather than a blank one
+
+  // Score the seeded board once, so it opens with a live match rather than a blank one.
   const board = await listItems();
   const lost = board.filter((i) => i.role === "lost");
   const found = board.filter((i) => i.role === "found");
@@ -161,6 +187,7 @@ export async function seedIfEmpty(): Promise<void> {
       }
     }
   }
+  await setMeta("seedVersion", SEED_VERSION);
   await setMeta("seeded", "yes");
 }
 
@@ -223,6 +250,22 @@ export const SAMPLE_CASES: SampleCase[] = [
       ["How many keys are on the ring?", "eight"],
       ["Is there a keychain, and what is it?", "a red Swiss Army knife"],
       ["What is written on any of the keys?", "MIX on one of the brass keys"],
+    ],
+  },
+  {
+    key: "bottle",
+    label: "Bottle in the cafeteria",
+    photo: "/samples/bottle-found.jpg",
+    title: "Steel water bottle, red cap",
+    description:
+      "Steel Milton bottle with a red cap, a dent near the base. Found on a table at the back of the cafeteria after lunch.",
+    category: "bottle",
+    placeId: "cafeteria",
+    hoursAgo: 3,
+    facts: [
+      ["What is written or stuck on it?", "a name written in marker on the base"],
+      ["Is the cap attached to the body or separate?", "separate, with a small carry loop"],
+      ["Any dent or scratch, and where?", "a dent on the lower left of the body"],
     ],
   },
 ];

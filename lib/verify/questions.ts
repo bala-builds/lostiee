@@ -46,6 +46,21 @@ const BANK: Record<Category, string[]> = {
     "Is your name written inside, and on which page?",
     "What is on the last page?",
   ],
+  charger: [
+    "How long is the cable, and what connector is on it?",
+    "Is there a name or sticker on the adapter?",
+    "Is the pin bent or is anything taped on it?",
+  ],
+  calculator: [
+    "What is written on the back, and where?",
+    "Is the slide cover with it?",
+    "Which key is worn or missing?",
+  ],
+  spectacles: [
+    "What is the frame colour, and is it metal or plastic?",
+    "Is there a name or number on the inside of the arm?",
+    "Any scratch, and on which lens?",
+  ],
   other: [
     "Describe one mark that would not show in a normal photo.",
     "What was inside it or attached to it?",
