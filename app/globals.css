@@ -1216,6 +1216,93 @@ img {
   }
 }
 
+/* ============================================================
+   Page banner: the campus photograph, held back by a forest wash
+   ============================================================ */
+.page-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: var(--on-panel);
+  padding: 34px 24px 30px;
+  margin: 0 0 26px;
+  box-shadow: var(--shadow-lift);
+}
+.page-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/brand/campus-hero.webp");
+  background-size: cover;
+  background-position: center 42%;
+}
+.page-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    96deg,
+    rgba(16, 41, 30, 0.96) 0%,
+    rgba(16, 41, 30, 0.9) 46%,
+    rgba(16, 41, 30, 0.62) 78%,
+    rgba(16, 41, 30, 0.5) 100%
+  );
+}
+.page-banner-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 620px;
+}
+.page-banner .h1 {
+  color: var(--on-panel);
+  margin: 0 0 10px;
+  font-size: clamp(30px, 3.2vw, 44px);
+  line-height: 1.08;
+}
+.page-banner .lede {
+  color: var(--on-panel-muted);
+  margin: 0;
+  max-width: 52ch;
+}
+@media (min-width: 900px) {
+  .page-banner {
+    padding: 52px 48px 46px;
+    min-height: 250px;
+    display: flex;
+    align-items: center;
+  }
+}
+
+/* an illustration beside a section, sized so it never fights the text */
+.section-illustration {
+  display: block;
+  /* the illustrations are painted on warm ivory, so the edges are faded into
+     the card rather than left as a pale rectangle */
+  -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 86%);
+  mask-image: radial-gradient(closest-side, #000 58%, transparent 86%);
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  margin: 0 auto;
+}
+.empty-state {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+@media (min-width: 720px) {
+  .empty-state {
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 26px;
+  }
+  .empty-state .section-illustration {
+    max-width: 190px;
+    margin: 0;
+  }
+}
+
 /* The report form: the story on the left, the details on the right, so a
    person can fill it in without scrolling past their own photo. */
 .form-split {

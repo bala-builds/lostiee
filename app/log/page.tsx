@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { Attempt } from "@/lib/models";
 import { listAttempts, listItems } from "@/lib/repositories/board-repository";
 import { shortDate, timeAgo } from "@/lib/format";
+import PageBanner from "@/components/PageBanner";
 
 export default function LogPage() {
   const [tries, setTries] = useState<Attempt[] | null>(null);
@@ -25,12 +26,10 @@ export default function LogPage() {
 
   return (
     <>
-      <p className="eyebrow">Claim log</p>
-      <h1 className="h1 page-title">Every claim, on the record.</h1>
-      <p className="lede">
+      <PageBanner eyebrow="Claim log" title="Every claim, on the record.">
         A refused claim is not an error. It is the proof that the item was never handed to the wrong person.
         Both sides can read this page.
-      </p>
+      </PageBanner>
 
       <div className="stat-strip">
         <div>
@@ -50,7 +49,10 @@ export default function LogPage() {
       {tries === null && <p className="small mt16">Reading the log…</p>}
 
       {tries && tries.length === 0 && (
-        <div className="card mt16">
+        <div className="card mt16 empty-state">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="section-illustration" src="/brand/claims-empty.webp" alt="" />
+          <div>
           <p className="h3" style={{ marginTop: 0 }}>
             Nothing refused yet
           </p>
@@ -58,6 +60,7 @@ export default function LogPage() {
             When someone fails the owner questions, the attempt lands here with the questions they got wrong,
             and the finder can see that someone tried.
           </p>
+          </div>
         </div>
       )}
 

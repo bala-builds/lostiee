@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Attempt, Item } from "@/lib/models";
 import { listAttempts, listClaims, listItems } from "@/lib/repositories/board-repository";
+import PageBanner from "@/components/PageBanner";
 
 export default function TrustPage() {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
@@ -23,9 +24,9 @@ export default function TrustPage() {
 
   return (
     <>
-      <p className="eyebrow">Trust</p>
-      <h1 className="h1 page-title">Trust</h1>
-      <p className="lede">Anyone can say a wallet is theirs. This is how the board keeps that honest.</p>
+      <PageBanner eyebrow="Trust" title="Proof before handover.">
+        Anyone can say a wallet is theirs. This is how the board keeps that honest.
+      </PageBanner>
 
       <div className="stat">
         <div>
@@ -67,7 +68,10 @@ export default function TrustPage() {
       </div>
 
       <hr className="divider" />
-      <div className="card tight">
+      <div className="card tight empty-state">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="section-illustration" src="/brand/trust-verification.webp" alt="" />
+        <div>
         <p className="label">The rules</p>
         <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 8, fontSize: 13.5 }}>
           <li>Two failed claims on the same item close it to that device.</li>
@@ -75,6 +79,7 @@ export default function TrustPage() {
           <li>The verifier never repeats what the finder recorded.</li>
           <li>A handover needs both a claim code and the finder&apos;s confirmation.</li>
         </ul>
+        </div>
       </div>
     </>
   );
