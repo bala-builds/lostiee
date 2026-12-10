@@ -16,7 +16,7 @@ import { uid } from "@/lib/format";
 
 const HOUR = 36e5;
 const now = () => Date.now();
-const SEED_VERSION = "niat-1";
+const SEED_VERSION = "niat-2";
 
 function iso(hoursAgo: number) {
   return new Date(now() - hoursAgo * HOUR).toISOString();

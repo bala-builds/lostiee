@@ -3,7 +3,7 @@ import test from "node:test";
 import type { Item } from "@/lib/models";
 import { MemoryStore } from "@/lib/repositories/memory-store";
 import { memoryStore } from "@/lib/repositories/memory-store";
-import { answerClaim, redact } from "@/lib/services/board/board";
+import { answerClaim, redact, writeBoard } from "@/lib/services/board/board";
 
 const item = (over: Partial<Item> = {}): Item => ({
   id: "it_1",
@@ -93,4 +93,15 @@ test("a claim that misses is logged against the device and issues no code", asyn
   assert.equal(attempts[0].outcome, "failed");
   assert.equal(attempts[0].deviceId, "dev-2");
   assert.equal((await memoryStore.getItem("it_1"))?.status, "open");
+});
+
+test("a stranger status change cannot wipe the finder answers", async () => {
+  memoryStore.reset();
+  await memoryStore.putItem(item());
+  const seen = redact(item(), "+919812345678");
+  const req = new Request("http://board.test/api/board/items", { method: "POST" });
+  await writeBoard(req, ["items"], { ...seen, status: "matched" } as unknown as Record<string, unknown>);
+  const back = await memoryStore.getItem("it_1");
+  assert.equal(back?.status, "matched");
+  assert.equal(back?.privateFacts[0].answer, "dark blue with thin white stripes");
 });

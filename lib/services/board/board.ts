@@ -79,10 +79,16 @@ export async function writeBoard(req: Request, path: string[], data: Record<stri
   if (head === "items") {
     const item = data as unknown as Item;
     if (!item?.id) throw new BadRequest("bad-item");
+    // A report read back from the server has its answers blanked for anyone but
+    // its owner, so a status change made by a stranger must not be allowed to
+    // overwrite the answers that are already stored.
+    const existing = await store.getItem(item.id);
+    const keeps = existing && !(viewer && viewer === ownerOf(existing));
     // Seeded demo cases keep their own contact as the owner, so the first
     // visitor to open the board does not become the owner of the samples.
     await store.putItem({
       ...item,
+      privateFacts: keeps ? existing.privateFacts : item.privateFacts,
       ownerHandle: item.seeded ? item.ownerHandle : (item.ownerHandle ?? viewer ?? undefined),
       seeded: item.seeded ?? false,
     });
