@@ -6,9 +6,9 @@ import Gate from "@/components/Gate";
 import Boot from "@/components/Boot";
 
 const serif = localFont({
-  src: "./fonts/instrument-serif.woff2",
+  src: "./fonts/playfair-display.woff2",
   variable: "--font-serif",
-  weight: "400",
+  weight: "400 900",
   display: "swap",
 });
 
