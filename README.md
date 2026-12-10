@@ -51,11 +51,11 @@ questions. With no key the app still works, the vision signal is simply absent.
 ## Test it
 
 ```bash
-npm test           # 42 tests, all passing
+npm test           # 54 tests, all passing
 npm run typecheck  # tsc --noEmit, clean
 ```
 
-`npm test` runs the Node test runner through `tsx` over `test/*.test.ts`. **42 tests pass.**
+`npm test` runs the Node test runner through `tsx` over `test/*.test.ts`. **54 tests pass.**
 
 | File | Covers |
 | --- | --- |
@@ -65,6 +65,8 @@ npm run typecheck  # tsc --noEmit, clean
 | `test/grade.test.ts` | answer normalisation, exact and near matches, containment, empty answers |
 | `test/guard.test.ts` | the request guard: JSON only, byte cap, text cleaning, photo data URL rules |
 | `test/flow.test.ts` | the whole chain: report, computed match, three questions, two right answers, claim code, and the rejection path |
+| `test/api.test.ts` | the three route handlers called directly: wrong content type, missing or invalid photo, malformed JSON, unknown category, missing reports |
+| `test/repo.test.ts` | structural guards: no secret shaped strings, no raw HTML injection, alt text on every image, every API route goes through the guard, the model key never appears in a client file |
 
 ## The challenge statement, line by line
 
@@ -135,5 +137,5 @@ lib/
   api/          request guard
   store/        local database and seed
   variants/     the fifty demo configurations
-test/           42 tests
+test/           54 tests
 ```
