@@ -174,6 +174,7 @@ export default function ReportPage() {
       <Link href="/" className="back">
         ← Back
       </Link>
+      <div className="page-head">
       <p className="eyebrow">{role === "lost" ? "Report" : "Log a find"}</p>
       <h1 className="h1 page-title">{role === "lost" ? "Report what you lost" : "Log what you found"}</h1>
       <p className="lede">
@@ -181,6 +182,8 @@ export default function ReportPage() {
           ? "One photo, one line, where and when. Trace keeps checking new finds against it."
           : "One photo, one line, where and when. Then three questions only the real owner can answer."}
       </p>
+
+      </div>
 
       <div className="form-split">
         <div>
@@ -336,7 +339,11 @@ export default function ReportPage() {
           <button className="btn primary" onClick={submit} disabled={busy}>
             {busy ? "Checking the board…" : role === "lost" ? "Report it lost" : "Log it found"}
           </button>
-          <p className="note">In this demo the board lives on this device. Nothing is posted publicly.</p>
+          <p className="note">
+            {role === "found"
+              ? "Your report goes to the shared campus board. The three answers above stay private, and the claimant is never told which ones were right."
+              : "Your report goes to the shared campus board. Trace keeps checking new finds against it and tells you when one matches."}
+          </p>
         </div>
       </div>
     </>

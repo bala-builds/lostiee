@@ -449,8 +449,9 @@ img {
   padding: 6px 0 0;
   font-weight: 500;
 }
-.back + .eyebrow {
-  margin-top: 14px;
+.back + .eyebrow,
+.page-head .eyebrow {
+  margin-top: 16px;
 }
 .note {
   font-size: 12.5px;
@@ -1187,8 +1188,58 @@ img {
 }
 
 /* photo input */
+/* The quiet campus wash behind a page heading, the same treatment as the
+   board, so the report screens open like the rest of the app. */
+.page-head {
+  position: relative;
+  isolation: isolate;
+}
+.page-head::after {
+  content: "";
+  position: absolute;
+  top: -30px;
+  right: -10px;
+  width: 520px;
+  height: 220px;
+  background-image: url("/brand/campus-light.webp");
+  background-size: cover;
+  background-position: center;
+  opacity: 0.42;
+  -webkit-mask-image: radial-gradient(120% 100% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.4) 55%, transparent 80%);
+  mask-image: radial-gradient(120% 100% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.4) 55%, transparent 80%);
+  pointer-events: none;
+  z-index: -1;
+}
+@media (max-width: 899px) {
+  .page-head::after {
+    display: none;
+  }
+}
+
+/* The report form: the story on the left, the details on the right, so a
+   person can fill it in without scrolling past their own photo. */
+.form-split {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+@media (min-width: 980px) {
+  .form-split {
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    gap: 40px;
+  }
+  .form-split > div:last-child {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 26px 26px 22px;
+    box-shadow: var(--shadow);
+  }
+}
+
 .photo-input {
   display: grid;
+  min-height: 200px;
   place-items: center;
   gap: 6px;
   border: 1px dashed var(--line-2);
