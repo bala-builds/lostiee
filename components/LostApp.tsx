@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { LostVariant } from "@/lib/variants/lost";
+import { overlap, scoreVariantMatch } from "@/lib/matching/variant";
 
 type Found = {
   id: string;
@@ -16,43 +17,6 @@ type Found = {
 type Attempt = { id: string; itemTitle: string; when: string; right: number; blocked: boolean };
 
 type MatchRow = { item: Found; score: number; reasons: string[] };
-
-function overlap(a: string, b: string) {
-  const words = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/[^a-z0-9 ]/g, " ")
-      .split(/\s+/)
-      .filter((w) => w.length > 3);
-  const set = new Set(words(b));
-  const hits = words(a).filter((w) => set.has(w));
-  return { hits, ratio: hits.length === 0 ? 0 : Math.min(1, hits.length / 3) };
-}
-
-function scoreMatch(item: Found, q: { text: string; place: string; colour: string }): MatchRow {
-  const reasons: string[] = [];
-  let score = 0;
-
-  const o = overlap(q.text, `${item.title} ${item.mark} ${item.contents}`);
-  score += o.ratio * 0.4;
-  if (o.ratio > 0) reasons.push(`Description overlaps on ${o.hits.slice(0, 3).join(", ")}`);
-
-  const colourHit = q.colour.trim().length > 1 && item.colour.toLowerCase().includes(q.colour.trim().toLowerCase());
-  score += colourHit ? 0.2 : 0;
-  if (colourHit) reasons.push(`Colour matches (${item.colour})`);
-
-  const placeHit = q.place === item.place;
-  score += placeHit ? 0.25 : 0;
-  if (placeHit) reasons.push(`Same place: ${item.place}`);
-
-  const typeHit = q.text.toLowerCase().includes(item.title.toLowerCase().split(" ").slice(-1)[0]);
-  score += typeHit ? 0.15 : 0;
-  if (typeHit) reasons.push("Same kind of item");
-
-  if (reasons.length === 0) reasons.push("No strong signal yet, only a place or a colour would help");
-
-  return { item, score: Math.round(Math.min(0.97, score) * 100), reasons };
-}
 
 function questionsFor(item: Found) {
   return [
@@ -105,7 +69,7 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
   const matches = useMemo(() => {
     if (!query) return [];
     return found
-      .map((f) => scoreMatch(f, query))
+      .map((f) => ({ item: f, ...scoreVariantMatch(f, query) }))
       .sort((a, b) => b.score - a.score)
       .slice(0, 4);
   }, [query, found]);
@@ -172,13 +136,13 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
 
       <nav className="vtabs">
         {(["board", "report", "claims"] as const).map((t) => (
-          <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+          <button key={t} className={tab === t ? "on" : ""} aria-pressed={tab === t} onClick={() => setTab(t)}>
             {t === "board" ? "Board" : t === "report" ? "Report" : `Claims${attempts.length ? ` (${attempts.length})` : ""}`}
           </button>
         ))}
       </nav>
 
-      {notice && <p className="vnotice">{notice}</p>}
+      {notice && <p className="vnotice" role="status" aria-live="polite">{notice}</p>}
 
       {tab === "board" && (
         <section>
@@ -290,7 +254,7 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
       )}
 
       {openItem && (
-        <div className="vmodal">
+        <div className="vmodal" role="dialog" aria-modal="true" aria-label={`Claim ${openItem.title}`}>
           <div className="vpanel">
             <h2>{openItem.title}</h2>
             <p className="vmeta">{openItem.place}</p>
@@ -317,12 +281,12 @@ export default function LostApp({ variant }: { variant: LostVariant }) {
               <div>
                 {result.code ? (
                   <>
-                    <p className="vok">Claim code {result.code}</p>
+                    <p className="vok" role="status">Claim code {result.code}</p>
                     <p className="vmeta">Two of three correct. Take the code to the desk.</p>
                   </>
                 ) : (
                   <>
-                    <p className="vbad">Blocked: {result.right} of 3 correct.</p>
+                    <p className="vbad" role="alert">Blocked: {result.right} of 3 correct.</p>
                     <p className="vmeta">The attempt is logged against this device and shown to the finder.</p>
                   </>
                 )}

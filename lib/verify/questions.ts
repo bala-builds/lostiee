@@ -14,7 +14,7 @@ const BANK: Record<Category, string[]> = {
   phone: [
     "What is on the lock screen wallpaper?",
     "What colour is the case or back panel?",
-    "Name one app on the bottom row of the home screen.",
+    "Which app is on the bottom row of the home screen?",
   ],
   "id-card": [
     "Whose name is printed on the card?",
@@ -62,7 +62,7 @@ const BANK: Record<Category, string[]> = {
     "Any scratch, and on which lens?",
   ],
   other: [
-    "Describe one mark that would not show in a normal photo.",
+    "What mark is there that would not show in a normal photo?",
     "What was inside it or attached to it?",
     "What is written on it, if anything?",
   ],

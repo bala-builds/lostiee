@@ -7,20 +7,13 @@ import TopBar from "@/components/TopBar";
 import Steps from "@/components/Steps";
 import type { Claim, ClaimAnswer, Item, Match, PrivateFact } from "@/lib/types";
 import { getItem, getMatch, listAttempts, putAttempt, putClaim, putItem } from "@/lib/store/db";
-import { answerSimilarity, ANSWER_PASS } from "@/lib/verify/grade";
-import { PASS_MARK, questionsFor } from "@/lib/verify/questions";
+import { gradeAnswer, gradeClaim, makeClaimCode } from "@/lib/verify/claim";
+import { questionsFor } from "@/lib/verify/questions";
 import { deviceId, uid } from "@/lib/format";
 
 type Msg = { who: "agent" | "me" | "system"; text: string };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-function makeCode() {
-  const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-  let out = "";
-  for (let i = 0; i < 4; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
-  return `TRC-${out}`;
-}
 
 export default function VerifyPage() {
   const { matchId } = useParams<{ matchId: string }>();
@@ -87,8 +80,8 @@ export default function VerifyPage() {
     const f = found.current;
     const m = match.current;
     if (!f || !m) return;
-    const correctCount = answers.current.filter((a) => a.correct).length;
-    const passed = correctCount >= PASS_MARK;
+    const verdict = gradeClaim(answers.current);
+    const { correctCount, passed } = verdict;
     const claim: Claim = {
       id: uid("cl_"),
       matchId: m.id,
@@ -97,7 +90,7 @@ export default function VerifyPage() {
       answers: answers.current,
       correctCount,
       passed,
-      code: passed ? makeCode() : "",
+      code: passed ? makeClaimCode() : "",
       slot: "",
       status: passed ? "verified" : "rejected",
       createdAt: new Date().toISOString(),
@@ -131,13 +124,7 @@ export default function VerifyPage() {
     say(text, "me");
 
     const fact = facts.current[idx.current];
-    const sim = answerSimilarity(text, fact.answer);
-    answers.current.push({
-      question: fact.question,
-      answer: text,
-      correct: sim >= ANSWER_PASS,
-      similarity: sim,
-    });
+    answers.current.push(gradeAnswer(fact.question, text, fact.answer));
 
     setTyping(true);
     await sleep(640);
@@ -166,7 +153,7 @@ export default function VerifyPage() {
         Three questions, set by the finder from details never shown on the case.
       </p>
 
-      <div className="chat" ref={scrollRef}>
+      <div className="chat" ref={scrollRef} role="log" aria-live="polite" aria-label="Verification conversation">
         {msgs.map((m, i) => (
           <div key={i} className={`bubble ${m.who}`}>
             {m.text}

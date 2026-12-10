@@ -1,6 +1,8 @@
-node_modules
-.next
-out
-*.log
+node_modules/
+.next/
+out/
+*.tsbuildinfo
 .DS_Store
-flow.mjs
+.env
+.env.local
+*.zip

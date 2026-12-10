@@ -46,7 +46,7 @@ export default function CasePage() {
 
       <figure className="case-photo">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={item.photo} alt="" />
+        <img src={item.photo} alt={`Photo attached to this report: ${item.title}`} />
       </figure>
 
       <div className="section-head" style={{ marginTop: 18 }}>

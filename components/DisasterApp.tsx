@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { DisasterVariant } from "@/lib/variants/disaster";
+import { priorityScore } from "@/lib/priority";
 
 type Req = {
   id: string;
@@ -14,24 +15,6 @@ type Req = {
   team?: string;
   status: "open" | "assigned" | "done";
 };
-
-function priority(r: Req) {
-  const reasons: string[] = [];
-  let score = 0;
-
-  score += (r.severity / 5) * 0.45;
-  reasons.push(`Severity ${r.severity} of 5`);
-
-  const peopleScore = r.people === 0 ? 0.1 : Math.min(1, Math.log10(r.people + 1) / 3);
-  score += peopleScore * 0.3;
-  if (r.people > 0) reasons.push(`${r.people} people affected`);
-
-  const waitScore = Math.min(1, r.hours / 6);
-  score += waitScore * 0.25;
-  if (r.hours > 0) reasons.push(`Waiting ${r.hours}h`);
-
-  return { score: Math.round(Math.min(0.99, score) * 100), reasons };
-}
 
 export default function DisasterApp({ variant }: { variant: DisasterVariant }) {
   const [tab, setTab] = useState<"queue" | "intake" | "teams">("queue");
@@ -56,7 +39,7 @@ export default function DisasterApp({ variant }: { variant: DisasterVariant }) {
   const ranked = useMemo(
     () =>
       [...reqs]
-        .map((r) => ({ r, ...priority(r) }))
+        .map((r) => ({ r, ...priorityScore({ severity: r.severity, people: r.people, hours: r.hours }) }))
         .sort((a, b) => (a.r.status === "done" ? 1 : 0) - (b.r.status === "done" ? 1 : 0) || b.score - a.score),
     [reqs],
   );
@@ -102,7 +85,7 @@ export default function DisasterApp({ variant }: { variant: DisasterVariant }) {
 
       <nav className="vtabs">
         {(["queue", "intake", "teams"] as const).map((t) => (
-          <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+          <button key={t} className={tab === t ? "on" : ""} aria-pressed={tab === t} onClick={() => setTab(t)}>
             {t === "queue" ? `Queue (${open})` : t === "intake" ? "Intake" : "Resources"}
           </button>
         ))}
@@ -111,7 +94,7 @@ export default function DisasterApp({ variant }: { variant: DisasterVariant }) {
       {log.length > 0 && (
         <div className="vpanel tight">
           <h2>Activity</h2>
-          <ul className="vlog">
+          <ul className="vlog" aria-live="polite">
             {log.map((l, i) => (
               <li key={`${l}-${i}`}>{l}</li>
             ))}

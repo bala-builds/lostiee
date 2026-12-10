@@ -80,7 +80,7 @@ export default function MatchPage() {
         <div className="pair">
           <figure>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={lost.photo} alt="" />
+            <img src={lost.photo} alt={`Photo attached to the lost report: ${lost.title}`} />
             <figcaption>
               <span className="pair-tag">Lost</span>
               {lost.placeLabel}
@@ -88,7 +88,7 @@ export default function MatchPage() {
           </figure>
           <figure>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={found.photo} alt="" />
+            <img src={found.photo} alt={`Photo attached to the found report: ${found.title}`} />
             <figcaption>
               <span className="pair-tag found">Found</span>
               {found.placeLabel}
