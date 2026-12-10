@@ -2334,3 +2334,13 @@ img {
 .narrow-panel .field {
   margin-bottom: 0;
 }
+
+/* Narrow phones: the hero heading needs to sit on two short lines, not three. */
+@media (max-width: 420px) {
+  .hero-panel .h1 {
+    font-size: 33px;
+  }
+  .hero-panel {
+    padding: 26px 20px 24px;
+  }
+}
