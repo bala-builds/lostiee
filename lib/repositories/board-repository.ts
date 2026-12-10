@@ -1,122 +1,94 @@
 import type { Attempt, Claim, Item, Match, WatchNotice } from "@/lib/models";
+import { memoryStore } from "@/lib/repositories/memory-store";
+import { httpStore } from "@/lib/repositories/http-store";
+import type { BoardStore } from "@/lib/repositories/store";
 
-const DB_NAME = "trace-lostfound";
-const VERSION = 2;
-
-type StoreName = "items" | "matches" | "claims" | "attempts" | "notices" | "meta";
-
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      for (const name of ["items", "matches", "claims", "attempts", "notices", "meta"] as StoreName[]) {
-        if (!db.objectStoreNames.contains(name)) {
-          db.createObjectStore(name, { keyPath: "id" });
-        }
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function tx<T>(
-  store: StoreName,
-  mode: IDBTransactionMode,
-  fn: (s: IDBObjectStore) => IDBRequest
-): Promise<T> {
-  const db = await openDb();
-  return new Promise<T>((resolve, reject) => {
-    const t = db.transaction(store, mode);
-    const req = fn(t.objectStore(store));
-    req.onsuccess = () => resolve(req.result as T);
-    req.onerror = () => reject(req.error);
-    t.oncomplete = () => db.close();
-  });
+/**
+ * The board, as every screen calls it.
+ *
+ * In a browser the rows live on the server, so each call is one request. On the
+ * server, or in a test, there is nothing to fetch yet and the in-memory board
+ * answers instead. Keeping the choice here means no screen has to know where
+ * the rows are kept, and the whole app reads the same as it did when every row
+ * sat in this browser.
+ */
+function store(): BoardStore {
+  return typeof window === "undefined" ? memoryStore : httpStore;
 }
 
 /** Insert or replace one report. */
 export async function putItem(item: Item) {
-  await tx<IDBValidKey>("items", "readwrite", (s) => s.put(item));
+  await store().putItem(item);
 }
 /** Insert or replace one computed match. */
 export async function putMatch(match: Match) {
-  await tx<IDBValidKey>("matches", "readwrite", (s) => s.put(match));
+  await store().putMatch(match);
 }
 /** Insert or replace one claim. */
 export async function putClaim(claim: Claim) {
-  await tx<IDBValidKey>("claims", "readwrite", (s) => s.put(claim));
+  await store().putClaim(claim);
 }
 /** Insert or replace one claim attempt. */
 export async function putAttempt(attempt: Attempt) {
-  await tx<IDBValidKey>("attempts", "readwrite", (s) => s.put(attempt));
+  await store().putAttempt(attempt);
 }
 /** Insert or replace one watchlist notice. */
 export async function putNotice(notice: WatchNotice) {
-  await tx<IDBValidKey>("notices", "readwrite", (s) => s.put(notice));
+  await store().putNotice(notice);
 }
 
 /** Remove a report. */
 export async function deleteItem(id: string) {
-  await tx<undefined>("items", "readwrite", (s) => s.delete(id));
+  await store().deleteItem(id);
 }
 /** Remove a match. */
 export async function deleteMatch(id: string) {
-  await tx<undefined>("matches", "readwrite", (s) => s.delete(id));
+  await store().deleteMatch(id);
 }
 
 /** One report by id, or undefined. */
 export async function getItem(id: string) {
-  return tx<Item | undefined>("items", "readonly", (s) => s.get(id));
+  return store().getItem(id);
 }
 /** One match by id, or undefined. */
 export async function getMatch(id: string) {
-  return tx<Match | undefined>("matches", "readonly", (s) => s.get(id));
+  return store().getMatch(id);
 }
 /** One claim by id, or undefined. */
 export async function getClaim(id: string) {
-  return tx<Claim | undefined>("claims", "readonly", (s) => s.get(id));
+  return store().getClaim(id);
 }
 
 /** Every report on the board. */
 export async function listItems(): Promise<Item[]> {
-  const all = await tx<Item[]>("items", "readonly", (s) => s.getAll());
-  return all.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+  return store().listItems();
 }
 /** Every match on the board. */
 export async function listMatches(): Promise<Match[]> {
-  const all = await tx<Match[]>("matches", "readonly", (s) => s.getAll());
-  return all.sort((a, b) => b.score.total - a.score.total);
+  return store().listMatches();
 }
-/** Every claim recorded on this device. */
+/** Every claim recorded on this board. */
 export async function listClaims(): Promise<Claim[]> {
-  const all = await tx<Claim[]>("claims", "readonly", (s) => s.getAll());
-  return all.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+  return store().listClaims();
 }
-/** Every claim attempt recorded on this device. */
+/** Every claim attempt recorded on this board. */
 export async function listAttempts(): Promise<Attempt[]> {
-  const all = await tx<Attempt[]>("attempts", "readonly", (s) => s.getAll());
-  return all.sort((a, b) => +new Date(b.at) - +new Date(a.at));
+  return store().listAttempts();
 }
-
 /** Every watchlist notice. */
 export async function listNotices(): Promise<WatchNotice[]> {
-  const all = await tx<WatchNotice[]>("notices", "readonly", (s) => s.getAll());
-  return all.sort((a, b) => +new Date(b.at) - +new Date(a.at));
+  return store().listNotices();
 }
 /** Mark one notice as read. */
 export async function markNoticeRead(id: string) {
-  const row = await tx<WatchNotice | undefined>("notices", "readonly", (s) => s.get(id));
-  if (row) await tx<IDBValidKey>("notices", "readwrite", (s) => s.put({ ...row, read: true }));
+  await store().markNoticeRead(id);
 }
 
 /** A small piece of board metadata, such as the seed flag. */
 export async function getMeta(key: string): Promise<string | undefined> {
-  const row = await tx<{ id: string; value: string } | undefined>("meta", "readonly", (s) => s.get(key));
-  return row?.value;
+  return store().getMeta(key);
 }
 /** Store a small piece of board metadata. */
 export async function setMeta(key: string, value: string) {
-  await tx<IDBValidKey>("meta", "readwrite", (s) => s.put({ id: key, value }));
+  await store().setMeta(key, value);
 }

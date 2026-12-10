@@ -30,12 +30,29 @@ export async function withJson(
     const result = await run(parsed.data as Record<string, unknown>);
     return NextResponse.json(result);
   } catch (e) {
-    if (e instanceof BadRequest) {
-      return NextResponse.json({ ok: false, reason: e.message }, { status: e.status });
-    }
-    return NextResponse.json(
-      { ok: false, reason: e instanceof Error ? e.message : "bad-request" },
-      { status: 500 }
-    );
+    return refusal(e);
   }
+}
+
+/**
+ * The same answer for a route with nothing to parse: run it, and turn a refusal
+ * into a status. Reads, deletes and small patches go through here.
+ */
+export async function guarded(run: () => Promise<unknown>): Promise<NextResponse> {
+  try {
+    return NextResponse.json(await run());
+  } catch (e) {
+    return refusal(e);
+  }
+}
+
+/** One refusal, so every route answers a bad request the same way. */
+function refusal(e: unknown): NextResponse {
+  if (e instanceof BadRequest) {
+    return NextResponse.json({ ok: false, reason: e.message }, { status: e.status });
+  }
+  return NextResponse.json(
+    { ok: false, reason: e instanceof Error ? e.message : "bad-request" },
+    { status: 500 }
+  );
 }

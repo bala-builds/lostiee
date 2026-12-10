@@ -12,6 +12,8 @@ export interface Session {
   name: string;
   handle: string;
   since: string;
+  /** The server's token for this sign-in, once it has one. */
+  id?: string;
 }
 
 /** The part of `localStorage` a session needs, so tests can pass a plain object. */
@@ -52,11 +54,9 @@ export function parseSession(raw: string | null): Session | null {
     const name = data.name.trim();
     const handle = data.handle.trim();
     if (name.length < MIN_NAME || handle.length < 2) return null;
-    return {
-      name,
-      handle,
-      since: typeof data.since === "string" ? data.since : new Date(0).toISOString(),
-    };
+    const since = typeof data.since === "string" ? data.since : new Date(0).toISOString();
+    const id = typeof data.id === "string" && data.id ? data.id : undefined;
+    return id ? { name, handle, since, id } : { name, handle, since };
   } catch {
     return null;
   }

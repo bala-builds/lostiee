@@ -9,6 +9,7 @@ import {
   saveSession,
   type Session,
 } from "@/lib/services/session/session";
+import { openSession } from "@/lib/repositories/http-store";
 
 /** Fired on this tab whenever the session changes, so every header updates at once. */
 const SESSION_EVENT = "trace.session.changed";
@@ -51,6 +52,20 @@ export function useSession() {
     if (!next) return null;
     saveSession(window.localStorage, next);
     announce();
+    // The board lives on the server, so the sign-in is registered there too. The
+    // token it returns is what makes the reports filed here this person's own.
+    openSession(next.name, next.handle)
+      .then((row) => {
+        const held = parseSession(window.localStorage.getItem(SESSION_KEY));
+        if (held && held.handle === next.handle) {
+          saveSession(window.localStorage, { ...held, id: row.id });
+          announce();
+        }
+      })
+      .catch(() => {
+        // Offline or the server refused: the device still holds the session, and
+        // reports filed now carry the handle it was typed with.
+      });
     return next;
   }, []);
 

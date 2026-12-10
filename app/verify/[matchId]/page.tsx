@@ -4,18 +4,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Steps from "@/components/Steps";
-import type { Claim, ClaimAnswer, Item, Match, PrivateFact } from "@/lib/models";
-import {
-  getItem,
-  getMatch,
-  listAttempts,
-  putAttempt,
-  putClaim,
-  putItem,
-} from "@/lib/repositories/board-repository";
-import { gradeAnswer, gradeClaim, makeClaimCode } from "@/lib/services/verification/claim";
+import type { Claim, Item, Match, PrivateFact } from "@/lib/models";
+import { getItem, getMatch, listAttempts } from "@/lib/repositories/board-repository";
+import { sendClaim } from "@/lib/repositories/http-store";
+import { useSession } from "@/hooks/useSession";
 import { questionsFor } from "@/lib/services/questions/bank";
-import { deviceId, uid } from "@/lib/format";
+import { deviceId } from "@/lib/format";
 
 type Msg = { who: "agent" | "me" | "system"; text: string };
 
@@ -31,12 +25,13 @@ export default function VerifyPage() {
   const [blocked, setBlocked] = useState(false);
 
   const facts = useRef<PrivateFact[]>([]);
-  const answers = useRef<ClaimAnswer[]>([]);
+  const answers = useRef<string[]>([]);
   const idx = useRef(0);
   const [found, setFound] = useState<Item | null>(null);
   const match = useRef<Match | null>(null);
   const started = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { session } = useSession();
 
   const say = (text: string, who: Msg["who"] = "agent") => setMsgs((m) => [...m, { who, text }]);
 
@@ -87,38 +82,19 @@ export default function VerifyPage() {
     const f = found;
     const m = match.current;
     if (!f || !m) return;
-    const verdict = gradeClaim(answers.current);
-    const { correctCount, passed } = verdict;
-    const claim: Claim = {
-      id: uid("cl_"),
+    // The finder's answers never leave the server, so the marking happens there.
+    // This screen only ever holds what the claimant typed.
+    const claim = await sendClaim({
       matchId: m.id,
       foundItemId: f.id,
-      claimantName: "",
-      answers: answers.current,
-      correctCount,
-      passed,
-      code: passed ? makeClaimCode() : "",
-      slot: "",
-      status: passed ? "verified" : "rejected",
-      createdAt: new Date().toISOString(),
+      claimantName: session?.name ?? "",
       deviceId: deviceId(),
-    };
-    await putClaim(claim);
-    await putAttempt({
-      id: uid("at_"),
-      itemId: f.id,
-      itemTitle: f.title,
-      deviceId: claim.deviceId,
-      at: claim.createdAt,
-      outcome: passed ? "passed" : "failed",
-      correctCount,
-      wrongQuestions: answers.current.filter((a) => !a.correct).map((a) => a.question),
+      answers: answers.current,
     });
-    if (passed) {
-      await putItem({ ...f, status: "claimed" });
-      say(`${correctCount} of 3 matched. Claim code issued.`);
+    if (claim.passed) {
+      say(`${claim.correctCount} of 3 matched. Claim code issued.`);
     } else {
-      say(`${correctCount} of 3 matched. This claim is closed and logged.`);
+      say(`${claim.correctCount} of 3 matched. This claim is closed and logged.`);
     }
     setVerdict(claim);
   }
@@ -131,7 +107,8 @@ export default function VerifyPage() {
     say(text, "me");
 
     const fact = facts.current[idx.current];
-    answers.current.push(gradeAnswer(fact.question, text, fact.answer));
+    answers.current.push(text);
+    void fact;
 
     setTyping(true);
     await sleep(640);
