@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import TopBar from "@/components/TopBar";
+import Steps from "@/components/Steps";
 import type { Claim, ClaimAnswer, Item, Match, PrivateFact } from "@/lib/types";
 import { getItem, getMatch, listAttempts, putAttempt, putClaim, putItem } from "@/lib/store/db";
 import { answerSimilarity, ANSWER_PASS } from "@/lib/verify/grade";
@@ -154,7 +155,8 @@ export default function VerifyPage() {
       <Link href="/cases" className="back">
         ← Leave
       </Link>
-      <h1 className="h1" style={{ fontSize: 28, marginTop: 8 }}>
+      <Steps current={2} />
+      <h1 className="h1" style={{ fontSize: 28, marginTop: 6 }}>
         Prove it is yours
       </h1>
       <p className="small" style={{ marginBottom: 16 }}>

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import TopBar from "@/components/TopBar";
+import Steps from "@/components/Steps";
 import type { Claim, Item } from "@/lib/types";
 import { getClaim, getItem, putClaim } from "@/lib/store/db";
 
@@ -52,7 +53,8 @@ export default function HandoverPage() {
       <Link href="/cases" className="back">
         ← The board
       </Link>
-      <h1 className="h1" style={{ fontSize: 30, marginTop: 8 }}>
+      <Steps current={3} />
+      <h1 className="h1" style={{ fontSize: 30, marginTop: 6 }}>
         Claim issued
       </h1>
       <p className="lede">

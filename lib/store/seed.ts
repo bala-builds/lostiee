@@ -1,7 +1,9 @@
 import type { Item } from "@/lib/types";
 import { computeSignature } from "@/lib/matching/image";
 import { placeById } from "@/lib/places";
-import { getMeta, listItems, putItem, setMeta } from "./db";
+import { getMeta, listItems, putItem, putMatch, setMeta } from "./db";
+import { scorePair, MATCH_THRESHOLD } from "@/lib/matching/score";
+import { uid } from "@/lib/format";
 
 const HOUR = 36e5;
 const now = () => Date.now();
@@ -137,6 +139,27 @@ export async function seedIfEmpty(): Promise<void> {
       seeded: true,
     };
     await putItem(item);
+  }
+  // score the seeded board once, so the board opens with a live match rather than a blank one
+  const board = await listItems();
+  const lost = board.filter((i) => i.role === "lost");
+  const found = board.filter((i) => i.role === "found");
+  const corpus = board.map((i) => `${i.title} ${i.description}`);
+  for (const f of found) {
+    for (const l of lost) {
+      const score = scorePair(l, f, corpus);
+      if (score.total >= MATCH_THRESHOLD) {
+        await putMatch({
+          id: uid("m_"),
+          lostId: l.id,
+          foundId: f.id,
+          score,
+          createdAt: new Date().toISOString(),
+        });
+        await putItem({ ...l, status: "matched" });
+        await putItem({ ...f, status: "matched" });
+      }
+    }
   }
   await setMeta("seeded", "yes");
 }

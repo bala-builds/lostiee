@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import TopBar from "@/components/TopBar";
 import ScoreRing from "@/components/ScoreRing";
+import Steps from "@/components/Steps";
 import type { Item, Match } from "@/lib/types";
 import { getItem, getMatch } from "@/lib/store/db";
 
@@ -41,7 +42,8 @@ export default function MatchPage() {
         ← The board
       </Link>
 
-      <h1 className="h1" style={{ fontSize: 32, marginTop: 10 }}>
+      <Steps current={1} />
+      <h1 className="h1" style={{ fontSize: 32, marginTop: 6 }}>
         This looks like yours.
       </h1>
       <p className="lede">
